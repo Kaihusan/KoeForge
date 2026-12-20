@@ -1,0 +1,23 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local caches & generated user media
+.cache/
+data/outputs/*
+!data/outputs/.gitkeep
+data/characters/*
+!data/characters/.gitkeep
+data/models/*
+!data/models/.gitkeep
+data/takes.json
+data/settings.json
+data/characters.json
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

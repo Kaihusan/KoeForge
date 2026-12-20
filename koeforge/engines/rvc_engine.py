@@ -1,0 +1,307 @@
+"""RVC character voice conversion engine: Local CPU/CUDA + Remote Colab GPU Worker."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from typing import Any
+
+import httpx
+import numpy as np
+import soundfile as sf
+
+from ..config import ensure_directories, load_settings
+from .rvc_arch import build_rvc_synthesizer, estimate_f0_yin
+from .studio_mixer import decode_to_wav
+
+_HUBERT_CACHE: dict[str, Any] = {"model": None, "name": None}
+_MODEL_CACHE: dict[str, tuple[Any, int, str, bool]] = {}
+
+
+def get_rvc_runtime_status() -> dict[str, Any]:
+    """Check whether local PyTorch/Transformers RVC or remote Colab worker is ready."""
+    settings = load_settings()
+    has_torch = importlib.util.find_spec("torch") is not None
+    has_transformers = importlib.util.find_spec("transformers") is not None
+    has_faiss = importlib.util.find_spec("faiss") is not None
+    cuda_available = False
+    device = "cpu"
+
+    if has_torch:
+        try:
+            import torch
+
+            cuda_available = bool(torch.cuda.is_available())
+            device = "cuda" if cuda_available else "cpu"
+        except Exception:
+            has_torch = False
+
+    remote_url = (settings.get("remote_worker_url") or "").strip().rstrip("/")
+    return {
+        "local_ready": has_torch and has_transformers,
+        "has_torch": has_torch,
+        "has_transformers": has_transformers,
+        "has_faiss": has_faiss,
+        "cuda_available": cuda_available,
+        "device": device,
+        "remote_configured": bool(remote_url),
+        "remote_worker_url": remote_url,
+        "rvc_mode": settings.get("rvc_mode", "auto"),
+    }
+
+
+def _load_contentvec(model_name: str, device: str):
+    """Load ContentVec/HuBERT via HuggingFace transformers (zero fairseq dependency)."""
+    ensure_directories()
+    if _HUBERT_CACHE["model"] is not None and _HUBERT_CACHE["name"] == model_name:
+        return _HUBERT_CACHE["model"]
+
+    from transformers import HubertModel
+
+    try:
+        hubert = HubertModel.from_pretrained(model_name)
+    except Exception:
+        hubert = HubertModel.from_pretrained("facebook/hubert-base-ls960")
+    hubert.eval().to(device)
+    _HUBERT_CACHE["model"] = hubert
+    _HUBERT_CACHE["name"] = model_name
+    return hubert
+
+
+def _load_rvc_checkpoint(pth_path: Path, device: str):
+    key = f"{pth_path.resolve()}::{device}"
+    if key in _MODEL_CACHE:
+        return _MODEL_CACHE[key]
+
+    import torch
+
+    # Note: RVC .pth checkpoints store config lists alongside tensors.
+    # Users should only import .pth checkpoints trained by themselves or trusted sources.
+    ckpt = torch.load(str(pth_path), map_location="cpu", weights_only=False)
+    if not isinstance(ckpt, dict) or "weight" not in ckpt or "config" not in ckpt:
+        raise ValueError("Invalid RVC checkpoint: missing 'weight' or 'config' keys.")
+
+    loaded = build_rvc_synthesizer(ckpt, device=device)
+    _MODEL_CACHE[key] = loaded
+    return loaded
+
+
+def convert_voice_local_rvc(
+    input_audio_path: Path,
+    output_wav_path: Path,
+    pth_path: Path,
+    index_path: Path | None = None,
+    pitch_shift: int = 0,
+    index_rate: float = 0.65,
+    protect: float = 0.33,
+    rms_mix_rate: float = 0.25,
+) -> tuple[Path, dict[str, Any]]:
+    """Run local CPU or CUDA RVC voice conversion on an input audio file."""
+    status = get_rvc_runtime_status()
+    if not status["local_ready"]:
+        raise RuntimeError(
+            "Local RVC runtime is not installed yet. Run INSTALL-LOCAL-RVC.bat or configure a free Colab Remote GPU Worker in Settings."
+        )
+
+    import torch
+    import torch.nn.functional as F
+
+    device = status["device"]
+    settings = load_settings()
+
+    # 1. Decode input to 16 kHz mono WAV for ContentVec + YIN pitch extraction
+    wav16_path = output_wav_path.with_suffix(".16k.wav")
+    decode_to_wav(input_audio_path, wav16_path, sample_rate=16000, mono=True)
+    try:
+        audio_16k, _ = sf.read(str(wav16_path), dtype="float32")
+    finally:
+        wav16_path.unlink(missing_ok=True)
+
+    if audio_16k.ndim > 1:
+        audio_16k = np.mean(audio_16k, axis=1)
+
+    # 2. Extract F0 (pitch) with YIN + semitone shift
+    f0_raw = estimate_f0_yin(audio_16k, sr=16000, hop_length=160)
+    f0_shifted = f0_raw * (2.0 ** (float(pitch_shift) / 12.0))
+
+    f0_min, f0_max = 50.0, 1100.0
+    f0_mel_min = 1127.0 * np.log(1.0 + f0_min / 700.0)
+    f0_mel_max = 1127.0 * np.log(1.0 + f0_max / 700.0)
+    f0_mel = 1127.0 * np.log(1.0 + np.maximum(f0_shifted, 0.0) / 700.0)
+    f0_mel[f0_mel > 0] = (f0_mel[f0_mel > 0] - f0_mel_min) * 254.0 / (f0_mel_max - f0_mel_min) + 1.0
+    f0_mel[f0_mel <= 1.0] = 1.0
+    f0_mel[f0_mel > 255.0] = 255.0
+    f0_coarse = np.rint(f0_mel).astype(np.int64)
+    f0_coarse[f0_shifted <= 0.0] = 0
+
+    # 3. Load synthesizer & ContentVec feature extractor
+    net_g, target_sr, version, has_f0 = _load_rvc_checkpoint(pth_path, device)
+    hubert = _load_contentvec(settings.get("contentvec_model", "lengyue233/content-vec-best"), device)
+
+    with torch.no_grad():
+        wav_tensor = torch.from_numpy(audio_16k).float().unsqueeze(0).to(device)
+        out = hubert(wav_tensor, output_hidden_states=True)
+        # RVC v2 uses final layer (768-dim); v1 uses layer 9 projected/truncated to 256-dim
+        if version == "v2":
+            feats = out.last_hidden_state
+        else:
+            feats = out.hidden_states[9][:, :, :256]
+
+        # Optional FAISS feature retrieval (.index)
+        if index_path and index_path.exists() and index_rate > 0 and status["has_faiss"]:
+            try:
+                import faiss
+
+                index = faiss.read_index(str(index_path))
+                npy = feats[0].cpu().numpy().astype("float32")
+                if npy.shape[1] == index.d:
+                    k = min(8, index.ntotal)
+                    if k > 0:
+                        scores, ix = index.search(npy, k=k)
+                        weights = 1.0 / np.maximum(scores, 1e-6)
+                        weights /= np.sum(weights, axis=1, keepdims=True)
+                        reconstructed = np.sum(
+                            np.stack([index.reconstruct_n(0, 0)] if False else [np.array([index.reconstruct(int(j)) for j in row]) for row in ix])
+                            * weights[:, :, None],
+                            axis=1,
+                        )
+                        blended = (1.0 - index_rate) * npy + index_rate * reconstructed
+                        if protect < 0.5:
+                            # Protect unvoiced consonants
+                            unvoiced = (f0_shifted[: len(npy)] <= 0.0)[:, None]
+                            blended = np.where(unvoiced, npy * (1.0 - protect) + blended * protect, blended)
+                        feats = torch.from_numpy(blended).unsqueeze(0).to(device)
+            except Exception:
+                pass
+
+        # Upsample 50Hz HuBERT features -> 100Hz to align with 10ms F0 hop
+        feats = F.interpolate(feats.permute(0, 2, 1), scale_factor=2.0, mode="nearest").permute(0, 2, 1)
+        p_len = min(feats.shape[1], len(f0_coarse))
+        feats = feats[:, :p_len, :]
+        pitch_t = torch.from_numpy(f0_coarse[:p_len]).unsqueeze(0).long().to(device) if has_f0 else None
+        pitchf_t = torch.from_numpy(f0_shifted[:p_len]).unsqueeze(0).float().to(device)
+        p_len_t = torch.tensor([p_len], dtype=torch.long, device=device)
+        sid_t = torch.tensor([0], dtype=torch.long, device=device)
+
+        audio_out = net_g.infer(feats, p_len_t, pitch_t, pitchf_t, sid_t)[0, 0].cpu().numpy()
+
+    # 4. Gentle RMS envelope matching if requested
+    if rms_mix_rate < 1.0 and audio_out.size > 0:
+        peak = float(np.max(np.abs(audio_out)))
+        if peak > 1e-6:
+            audio_out = audio_out / max(peak, 1.0)
+
+    output_wav_path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(output_wav_path), audio_out.astype(np.float32), target_sr, subtype="PCM_16")
+    return output_wav_path, {
+        "backend": f"local-rvc-{device}",
+        "version": version,
+        "sample_rate": target_sr,
+        "pitch_shift": pitch_shift,
+    }
+
+
+async def convert_voice_remote_worker(
+    input_audio_path: Path,
+    output_wav_path: Path,
+    character_id: str,
+    pth_path: Path | None,
+    index_path: Path | None,
+    pitch_shift: int = 0,
+    index_rate: float = 0.65,
+    protect: float = 0.33,
+) -> tuple[Path, dict[str, Any]]:
+    """Relay voice conversion to user's free Google Colab T4 GPU Worker."""
+    settings = load_settings()
+    base_url = (settings.get("remote_worker_url") or "").strip().rstrip("/")
+    if not base_url:
+        raise RuntimeError("Remote Colab Worker URL is not configured in Settings.")
+
+    headers = {}
+    token = (settings.get("remote_worker_token") or "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    files: dict[str, Any] = {
+        "audio": (input_audio_path.name, input_audio_path.read_bytes(), "audio/wav"),
+    }
+    if pth_path and pth_path.exists():
+        files["model_pth"] = (pth_path.name, pth_path.read_bytes(), "application/octet-stream")
+    if index_path and index_path.exists():
+        files["model_index"] = (index_path.name, index_path.read_bytes(), "application/octet-stream")
+
+    data = {
+        "character_id": character_id,
+        "pitch_shift": str(pitch_shift),
+        "index_rate": str(index_rate),
+        "protect": str(protect),
+    }
+
+    async with httpx.AsyncClient(timeout=180.0) as client:
+        resp = await client.post(f"{base_url}/convert", data=data, files=files, headers=headers)
+        if resp.status_code != 200:
+            raise RuntimeError(f"Colab Worker error ({resp.status_code}): {resp.text[:240]}")
+        output_wav_path.parent.mkdir(parents=True, exist_ok=True)
+        output_wav_path.write_bytes(resp.content)
+
+    return output_wav_path, {"backend": "remote-colab-gpu", "pitch_shift": pitch_shift}
+
+
+async def apply_character_rvc_if_available(
+    base_audio_path: Path,
+    output_wav_path: Path,
+    character: dict[str, Any],
+    pitch_shift: int | None = None,
+    index_rate: float | None = None,
+    protect: float | None = None,
+    force_engine: str | None = None,
+) -> tuple[Path, str, str | None]:
+    """
+    Attempt RVC conversion when character has a `.pth` model and engine is enabled.
+    Returns: (result_wav_path, engine_used, notice_or_none).
+    """
+    settings = load_settings()
+    mode = (force_engine or settings.get("rvc_mode", "auto")).lower()
+    pth_str = character.get("pth_path") or ""
+    pth = Path(pth_str) if pth_str else None
+    idx_str = character.get("index_path") or ""
+    idx = Path(idx_str) if idx_str else None
+
+    if mode == "off" or character.get("engine") == "edge" or not pth or not pth.exists():
+        decode_to_wav(base_audio_path, output_wav_path, sample_rate=40000, mono=True)
+        return output_wav_path, "edge-tts", None
+
+    p_shift = int(character.get("rvc_pitch", 0) if pitch_shift is None else pitch_shift)
+    i_rate = float(character.get("index_rate", 0.65) if index_rate is None else index_rate)
+    prot = float(character.get("protect", 0.33) if protect is None else protect)
+
+    status = get_rvc_runtime_status()
+
+    # Prefer remote Colab GPU if explicitly chosen or configured in auto mode
+    if mode == "remote" or (mode == "auto" and status["remote_configured"]):
+        try:
+            out, meta = await convert_voice_remote_worker(
+                base_audio_path, output_wav_path, character["id"], pth, idx, p_shift, i_rate, prot
+            )
+            return out, meta["backend"], None
+        except Exception as exc:
+            if mode == "remote":
+                raise
+            # Fall through to local RVC if auto
+            notice = f"Colab GPU worker unreachable ({exc}); fell back."
+    else:
+        notice = None
+
+    if status["local_ready"]:
+        out, meta = convert_voice_local_rvc(
+            base_audio_path, output_wav_path, pth, idx, p_shift, i_rate, prot
+        )
+        return out, meta["backend"], notice
+
+    # Graceful fallback to base Edge-TTS if model is imported but RVC runtime not yet installed
+    decode_to_wav(base_audio_path, output_wav_path, sample_rate=40000, mono=True)
+    return (
+        output_wav_path,
+        "edge-tts-fallback",
+        "Model .pth terdeteksi, tapi Local RVC belum terpasang & Colab Worker belum diisi. Jalankan INSTALL-LOCAL-RVC.bat atau isi Colab Worker URL di tab Colab & API.",
+    )

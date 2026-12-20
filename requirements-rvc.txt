@@ -1,0 +1,12 @@
+# KoeForge Optional Local RVC Engine (CPU or CUDA)
+# For CPU-only PCs (no NVIDIA GPU):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-rvc.txt
+#
+# For NVIDIA GPU (CUDA 12.4+):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+#   pip install -r requirements-rvc.txt
+
+scipy>=1.14.0
+transformers>=4.45.0
+faiss-cpu>=1.9.0
