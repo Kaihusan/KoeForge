@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from typing import Any
 
@@ -10,12 +11,32 @@ import httpx
 import numpy as np
 import soundfile as sf
 
-from ..config import ensure_directories, load_settings
+from ..config import CACHE_DIR, ensure_directories, load_settings
 from .rvc_arch import build_rvc_synthesizer, estimate_f0_yin
 from .studio_mixer import decode_to_wav
 
 _HUBERT_CACHE: dict[str, Any] = {"model": None, "name": None}
 _MODEL_CACHE: dict[str, tuple[Any, int, str, bool]] = {}
+_REMOTE_CACHE_FILE = CACHE_DIR / "remote_worker_models.json"
+
+
+def _load_remote_upload_cache() -> dict[str, list[float]]:
+    try:
+        if _REMOTE_CACHE_FILE.exists():
+            data = json.loads(_REMOTE_CACHE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    return {}
+
+
+def _save_remote_upload_cache(cache: dict[str, list[float]]) -> None:
+    try:
+        ensure_directories()
+        _REMOTE_CACHE_FILE.write_text(json.dumps(cache, indent=2), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def get_rvc_runtime_status() -> dict[str, Any]:
@@ -211,7 +232,13 @@ async def convert_voice_remote_worker(
     index_rate: float = 0.65,
     protect: float = 0.33,
 ) -> tuple[Path, dict[str, Any]]:
-    """Relay voice conversion to user's free Google Colab T4 GPU Worker."""
+    """Relay voice conversion to user's free Google Colab T4 GPU Worker.
+
+    Smart caching avoids re-uploading 50-150 MB `.pth`/`.index` files on every
+    utterance: tries lightweight audio-only first when the worker already has
+    the same model version, and automatically uploads once on a cache miss
+    (HTTP 400 'Missing model.pth') or when local `.pth`/`.index` changed.
+    """
     settings = load_settings()
     base_url = (settings.get("remote_worker_url") or "").strip().rstrip("/")
     if not base_url:
@@ -222,14 +249,14 @@ async def convert_voice_remote_worker(
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    files: dict[str, Any] = {
-        "audio": (input_audio_path.name, input_audio_path.read_bytes(), "audio/wav"),
-    }
-    if pth_path and pth_path.exists():
-        files["model_pth"] = (pth_path.name, pth_path.read_bytes(), "application/octet-stream")
-    if index_path and index_path.exists():
-        files["model_index"] = (index_path.name, index_path.read_bytes(), "application/octet-stream")
+    pth_mtime = pth_path.stat().st_mtime if (pth_path and pth_path.exists()) else 0.0
+    idx_mtime = index_path.stat().st_mtime if (index_path and index_path.exists()) else 0.0
+    sig = [pth_mtime, idx_mtime]
+    cache_key = f"{base_url}::{character_id}"
+    upload_cache = _load_remote_upload_cache()
+    local_changed = cache_key in upload_cache and upload_cache[cache_key] != sig
 
+    audio_bytes = input_audio_path.read_bytes()
     data = {
         "character_id": character_id,
         "pitch_shift": str(pitch_shift),
@@ -237,14 +264,43 @@ async def convert_voice_remote_worker(
         "protect": str(protect),
     }
 
-    async with httpx.AsyncClient(timeout=180.0) as client:
-        resp = await client.post(f"{base_url}/convert", data=data, files=files, headers=headers)
-        if resp.status_code != 200:
-            raise RuntimeError(f"Colab Worker error ({resp.status_code}): {resp.text[:240]}")
-        output_wav_path.parent.mkdir(parents=True, exist_ok=True)
-        output_wav_path.write_bytes(resp.content)
+    async def _post(include_models: bool) -> httpx.Response:
+        files: dict[str, Any] = {
+            "audio": (input_audio_path.name, audio_bytes, "audio/mpeg"),
+        }
+        if include_models:
+            if pth_path and pth_path.exists():
+                files["model_pth"] = (pth_path.name, pth_path.read_bytes(), "application/octet-stream")
+            if index_path and index_path.exists() and index_rate > 0:
+                files["model_index"] = (index_path.name, index_path.read_bytes(), "application/octet-stream")
+        async with httpx.AsyncClient(timeout=240.0) as client:
+            return await client.post(f"{base_url}/convert", data=data, files=files, headers=headers)
 
-    return output_wav_path, {"backend": "remote-colab-gpu", "pitch_shift": pitch_shift}
+    # Try lightweight audio-only first unless local model files were modified
+    uploaded_now = False
+    if not local_changed:
+        resp = await _post(include_models=False)
+        if resp.status_code == 400 and "missing model.pth" in resp.text.lower():
+            resp = await _post(include_models=True)
+            uploaded_now = True
+    else:
+        resp = await _post(include_models=True)
+        uploaded_now = True
+
+    if resp.status_code != 200:
+        raise RuntimeError(f"Colab Worker error ({resp.status_code}): {resp.text[:240]}")
+
+    upload_cache[cache_key] = sig
+    _save_remote_upload_cache(upload_cache)
+
+    output_wav_path.parent.mkdir(parents=True, exist_ok=True)
+    output_wav_path.write_bytes(resp.content)
+
+    return output_wav_path, {
+        "backend": "remote-colab-gpu",
+        "pitch_shift": pitch_shift,
+        "model_uploaded": uploaded_now,
+    }
 
 
 async def apply_character_rvc_if_available(
