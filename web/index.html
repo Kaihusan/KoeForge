@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.2.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.3.0" />
 </head>
 <body>
   <div class="console-shell">
@@ -282,7 +282,7 @@
         </div>
       </section>
 
-      <!-- Right Rail: Clean Voice Tuning Only (Recent Takes Removed) -->
+      <!-- Right Rail: Clear 2-Step Voice Pipeline Tuning -->
       <aside class="rail rail-right">
         <div class="tuning-section">
           <div class="rail-header">
@@ -290,9 +290,27 @@
             <button class="btn btn-subtle btn-sm" id="btnSaveTuning" data-i18n="btn_save_tuning">Simpan</button>
           </div>
 
+          <!-- Visual 2-Step Pipeline Indicator -->
+          <div class="pipeline-strip" id="pipelineStrip">
+            <div class="pipe-node">
+              <span class="pipe-step" data-i18n="pipe_step1">1. Pembaca Teks</span>
+              <strong class="pipe-val" id="pipeReaderName">Gadis (Edge)</strong>
+            </div>
+            <span class="pipe-arrow" aria-hidden="true">➔</span>
+            <div class="pipe-node" id="pipeRvcNode">
+              <span class="pipe-step" data-i18n="pipe_step2">2. Suara Epoch</span>
+              <strong class="pipe-val" id="pipeRvcState">Edge saja</strong>
+            </div>
+          </div>
+
+          <div class="tuning-block-head">
+            <span class="tuning-block-title" data-i18n="sec_reader_title">1. Pembaca Teks (Edge-TTS)</span>
+          </div>
+
           <div class="control-group">
-            <label for="tuneBaseVoice" data-i18n="label_base_voice">Suara dasar (ID / JP / EN)</label>
+            <label for="tuneBaseVoice" data-i18n="label_base_voice">Bahasa &amp; aktor pembaca</label>
             <select id="tuneBaseVoice"></select>
+            <span class="field-tip" data-i18n="tip_base_voice">Menentukan bahasa &amp; pelafalan (bukan suara akhir jika model .pth aktif).</span>
           </div>
 
           <div class="control-group">
@@ -305,13 +323,18 @@
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada suara dasar</label>
+              <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada pembaca dasar</label>
               <span class="mono" id="valEdgePitch">+0Hz</span>
             </div>
             <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
           </div>
 
           <div class="divider"></div>
+
+          <div class="tuning-block-head">
+            <span class="tuning-block-title" data-i18n="sec_rvc_title">2. Suara Karakter (Epoch .pth)</span>
+            <span class="tag-mini" id="rvcSectionBadge">Belum ada .pth</span>
+          </div>
 
           <div class="control-group">
             <div class="label-row">
@@ -324,7 +347,7 @@
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneIndexRate" data-i18n="label_index_rate">Kemiripan karakter (.index)</label>
+              <label for="tuneIndexRate" data-i18n="label_index_rate">Kemiripan epoch (.index)</label>
               <span class="mono" id="valIndexRate">0.65</span>
             </div>
             <input type="range" id="tuneIndexRate" min="0" max="1" step="0.05" value="0.65" />
@@ -347,10 +370,10 @@
               </select>
             </div>
             <div class="control-group">
-              <label for="tuneEngine" data-i18n="label_engine">Mesin</label>
+              <label for="tuneEngine" data-i18n="label_engine">Mode output</label>
               <select id="tuneEngine">
-                <option value="auto" data-i18n="opt_eng_auto">Otomatis</option>
-                <option value="edge" data-i18n="opt_eng_edge">Edge cepat</option>
+                <option value="auto" data-i18n="opt_eng_auto">Pakai Epoch (.pth)</option>
+                <option value="edge" data-i18n="opt_eng_edge">Edge saja (tanpa .pth)</option>
               </select>
             </div>
           </div>
@@ -431,6 +454,6 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="/static/app.js?v=1.2.0"></script>
+  <script src="/static/app.js?v=1.3.0"></script>
 </body>
 </html>

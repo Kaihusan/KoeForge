@@ -81,17 +81,29 @@ const I18N = {
     btn_copy_snippet: "Salin kode Python",
     tuning_title: "Pengaturan suara",
     btn_save_tuning: "Simpan",
-    label_base_voice: "Suara dasar (ID / JP / EN)",
+    pipe_step1: "1. Pembaca Teks",
+    pipe_step2: "2. Suara Epoch",
+    sec_reader_title: "1. Pembaca Teks (Edge-TTS)",
+    sec_rvc_title: "2. Suara Karakter (Epoch .pth)",
+    label_base_voice: "Bahasa & aktor pembaca",
+    tip_base_voice: "Menentukan bahasa & pelafalan (bukan suara akhir jika model .pth aktif).",
     label_speed: "Kecepatan bicara",
-    label_edge_pitch: "Nada suara dasar",
+    label_edge_pitch: "Nada pembaca dasar",
     label_rvc_pitch: "Tinggi suara karakter (Pitch)",
     tip_rvc_pitch: "0 = gender sama · +12 = pria ke wanita · -12 = wanita ke pria",
-    label_index_rate: "Kemiripan karakter (.index)",
+    label_index_rate: "Kemiripan epoch (.index)",
     label_protect: "Kejelasan pengucapan",
     label_format: "Format",
-    label_engine: "Mesin",
-    opt_eng_auto: "Otomatis",
-    opt_eng_edge: "Edge cepat",
+    label_engine: "Mode output",
+    opt_eng_auto: "Pakai Epoch (.pth)",
+    opt_eng_edge: "Edge saja (tanpa .pth)",
+    rvc_badge_on: "Aktif (.pth)",
+    rvc_badge_bypass: "Dinonaktifkan (Edge)",
+    rvc_badge_none: "Belum ada .pth",
+    pipe_rvc_off: "Edge saja",
+    out_rvc_colab: "Suara Epoch RVC (Colab GPU)",
+    out_rvc_local: "Suara Epoch RVC (Lokal)",
+    out_edge_only: "Suara Edge Biasa (Tanpa .pth)",
     modal_new_char: "Karakter baru",
     modal_edit_char: "Edit karakter",
     label_char_name: "Nama karakter",
@@ -194,17 +206,29 @@ const I18N = {
     btn_copy_snippet: "Copy Python code",
     tuning_title: "Voice tuning",
     btn_save_tuning: "Save",
-    label_base_voice: "Base TTS voice (ID / JP / EN)",
+    pipe_step1: "1. Speech Reader",
+    pipe_step2: "2. Epoch Voice",
+    sec_reader_title: "1. Speech Reader (Edge-TTS)",
+    sec_rvc_title: "2. Character Voice (.pth RVC)",
+    label_base_voice: "Language & base reader",
+    tip_base_voice: "Sets language & pronunciation only (replaced by your .pth voice when active).",
     label_speed: "Speaking speed",
-    label_edge_pitch: "Base tone pitch",
+    label_edge_pitch: "Base reader pitch",
     label_rvc_pitch: "Character pitch shift",
     tip_rvc_pitch: "0 = same gender · +12 = male to female · -12 = female to male",
-    label_index_rate: "Character similarity (.index)",
+    label_index_rate: "Epoch similarity (.index)",
     label_protect: "Pronunciation clarity",
     label_format: "Format",
-    label_engine: "Engine",
-    opt_eng_auto: "Auto",
-    opt_eng_edge: "Fast Edge",
+    label_engine: "Output mode",
+    opt_eng_auto: "Use Epoch (.pth)",
+    opt_eng_edge: "Edge only (no .pth)",
+    rvc_badge_on: "Active (.pth)",
+    rvc_badge_bypass: "Bypassed (Edge)",
+    rvc_badge_none: "No .pth loaded",
+    pipe_rvc_off: "Edge only",
+    out_rvc_colab: "Epoch RVC Voice (Colab GPU)",
+    out_rvc_local: "Epoch RVC Voice (Local)",
+    out_edge_only: "Raw Edge Voice (No .pth)",
     modal_new_char: "New character",
     modal_edit_char: "Edit character",
     label_char_name: "Character name",
@@ -307,17 +331,29 @@ const I18N = {
     btn_copy_snippet: "Pythonコードをコピー",
     tuning_title: "音声調整",
     btn_save_tuning: "保存",
-    label_base_voice: "ベース音声 (ID / JP / EN)",
+    pipe_step1: "1. 読み上げ",
+    pipe_step2: "2. 学習声質",
+    sec_reader_title: "1. 読み上げ音声 (Edge-TTS)",
+    sec_rvc_title: "2. キャラ声質変換 (.pth RVC)",
+    label_base_voice: "言語と読み上げ役",
+    tip_base_voice: "言語と発音を決める下地音声です（.pth有効時はキャラ声に変換されます）。",
     label_speed: "話すスピード",
-    label_edge_pitch: "ベース音程",
+    label_edge_pitch: "下地音声の音程",
     label_rvc_pitch: "キャラ音程 (Pitch)",
     tip_rvc_pitch: "0 = 同性 · +12 = 男性→女性 · -12 = 女性→男性",
-    label_index_rate: "声質の似せ具合 (.index)",
+    label_index_rate: "学習声質の似せ具合 (.index)",
     label_protect: "発音のクリアさ",
     label_format: "形式",
-    label_engine: "エンジン",
-    opt_eng_auto: "自動",
-    opt_eng_edge: "Edge高速",
+    label_engine: "出力モード",
+    opt_eng_auto: "学習モデル(.pth)を使用",
+    opt_eng_edge: "Edgeのみ (.pthなし)",
+    rvc_badge_on: "有効 (.pth)",
+    rvc_badge_bypass: "一時オフ (Edge)",
+    rvc_badge_none: ".pth未登録",
+    pipe_rvc_off: "Edgeのみ",
+    out_rvc_colab: "学習RVC音声 (Colab GPU)",
+    out_rvc_local: "学習RVC音声 (ローカル)",
+    out_edge_only: "Edge音声のみ (.pthなし)",
     modal_new_char: "新規キャラクター",
     modal_edit_char: "キャラクター編集",
     label_char_name: "キャラクター名",
@@ -428,6 +464,7 @@ function applyLanguage(lang, persist = false) {
 
   if (state.rvcStatus) updateRuntimeBadge(state.rvcStatus);
   applyPublicStatus(state.publicStatus);
+  updatePipelineIndicator();
   renderDialogLines();
 
   if (persist) {
@@ -614,7 +651,46 @@ function syncActiveCharacterUI() {
   const prot = Number(char.protect ?? 0.33);
   $("tuneProtect").value = prot;
   $("valProtect").textContent = prot.toFixed(2);
+  updatePipelineIndicator();
   refreshApiSnippet();
+}
+
+function updatePipelineIndicator() {
+  const char = getActiveChar();
+  const voiceVal = $("tuneBaseVoice").value || (char ? char.base_voice : "");
+  const shortReader = voiceVal ? voiceVal.split("-").pop().replace("Neural", "") : "Edge";
+  const langCode = voiceVal ? voiceVal.split("-")[0].toUpperCase() : "";
+  $("pipeReaderName").textContent = `${shortReader}${langCode ? ` (${langCode})` : ""}`;
+
+  const engineMode = $("tuneEngine").value;
+  const globalMode = $("settingRvcMode")?.value || "auto";
+  const hasModel = Boolean(char && char.has_rvc_model);
+  const rvcActive = hasModel && engineMode !== "edge" && globalMode !== "off";
+
+  const node = $("pipeRvcNode");
+  const stateEl = $("pipeRvcState");
+  const secBadge = $("rvcSectionBadge");
+
+  node.classList.toggle("is-rvc-on", rvcActive);
+  secBadge.classList.toggle("is-rvc", rvcActive);
+
+  if (rvcActive) {
+    stateEl.textContent = `${char.name} (.pth)`;
+    secBadge.textContent = t("rvc_badge_on");
+  } else if (hasModel) {
+    stateEl.textContent = t("pipe_rvc_off");
+    secBadge.textContent = t("rvc_badge_bypass");
+  } else {
+    stateEl.textContent = t("pipe_rvc_off");
+    secBadge.textContent = t("rvc_badge_none");
+  }
+}
+
+function formatEngineLabel(engineUsed) {
+  const e = String(engineUsed || "").toLowerCase();
+  if (e.includes("colab")) return { text: t("out_rvc_colab"), isRvc: true };
+  if (e.includes("local-rvc")) return { text: t("out_rvc_local"), isRvc: true };
+  return { text: t("out_edge_only"), isRvc: false };
 }
 
 /* ---------------- Synthesis (Single VO) ---------------- */
@@ -671,8 +747,11 @@ function loadTakeIntoMonitor(take, srtText = "", autoPlay = false) {
   state.currentTake = take;
   state.currentSrt = srtText;
 
+  const engInfo = formatEngineLabel(take.engine_used);
   $("monitorTitle").textContent = `${take.character_name} · ${take.format.toUpperCase()}`;
-  $("monitorMeta").textContent = `${take.duration}s · ${take.engine_used}`;
+  const metaEl = $("monitorMeta");
+  metaEl.textContent = `${take.duration}s · ${engInfo.text}`;
+  metaEl.classList.toggle("is-rvc-meta", engInfo.isRvc);
   $("waveformEmpty").hidden = true;
 
   const dlAudio = $("btnDownloadAudio");
@@ -1287,6 +1366,9 @@ function bindEvents() {
   $("tuneProtect").addEventListener("input", (e) => {
     $("valProtect").textContent = Number(e.target.value).toFixed(2);
   });
+  $("tuneBaseVoice").addEventListener("change", updatePipelineIndicator);
+  $("tuneEngine").addEventListener("change", updatePipelineIndicator);
+  $("settingRvcMode").addEventListener("change", updatePipelineIndicator);
   $("btnSaveTuning").addEventListener("click", saveTuningToCharacter);
 
   $("btnNewChar").addEventListener("click", () => openCharacterModal(null));
