@@ -131,7 +131,7 @@ class CharacterPayload(BaseModel):
     language: str = "id"
     base_voice: str = "id-ID-GadisNeural"
     accent_color: str = "#E5A23C"
-    engine: str = "edge"
+    engine: str | None = None
     rate: str = "+0%"
     edge_pitch: str = "+0Hz"
     rvc_pitch: int = 0
@@ -277,15 +277,22 @@ async def api_list_characters() -> dict[str, Any]:
 
 @app.post("/api/characters")
 async def api_create_character(payload: CharacterPayload) -> dict[str, Any]:
-    char = upsert_character(payload.model_dump())
+    data = payload.model_dump()
+    if not data.get("engine"):
+        data["engine"] = "edge"
+    char = upsert_character(data)
     return {"character": char}
 
 
 @app.put("/api/characters/{char_id}")
 async def api_update_character(char_id: str, payload: CharacterPayload) -> dict[str, Any]:
-    if not get_character(char_id):
+    existing = get_character(char_id)
+    if not existing:
         raise HTTPException(status_code=404, detail="Character not found.")
-    char = upsert_character(payload.model_dump(), char_id=char_id)
+    data = payload.model_dump(exclude_none=True)
+    if existing.get("has_rvc_model") and "engine" not in data:
+        data["engine"] = "rvc"
+    char = upsert_character(data, char_id=char_id)
     return {"character": char}
 
 
