@@ -34,6 +34,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "public_api_key": "",
     "public_only_v1": True,
     "require_api_key_local": False,
+    "ui_language": "id",  # id | en | ja
 }
 
 

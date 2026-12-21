@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KoeForge — Open-Source AI Character Voice Studio</title>
+  <title>KoeForge — AI Character Voice Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.2.0" />
 </head>
 <body>
   <div class="console-shell">
@@ -20,15 +20,23 @@
       </div>
 
       <nav class="mode-tabs" role="tablist" aria-label="Studio workspace">
-        <button class="tab-btn is-active" data-tab="studio" role="tab" aria-selected="true">Voice Studio</button>
-        <button class="tab-btn" data-tab="dialog" role="tab" aria-selected="false">Dialog Scene</button>
-        <button class="tab-btn" data-tab="v2v" role="tab" aria-selected="false">Voice-to-Voice</button>
-        <button class="tab-btn" data-tab="colab" role="tab" aria-selected="false">Colab &amp; API</button>
+        <button class="tab-btn is-active" data-tab="studio" data-i18n="tab_studio" role="tab" aria-selected="true">Studio Suara</button>
+        <button class="tab-btn" data-tab="dialog" data-i18n="tab_dialog" role="tab" aria-selected="false">Dialog</button>
+        <button class="tab-btn" data-tab="v2v" data-i18n="tab_v2v" role="tab" aria-selected="false">Ubah Suara</button>
+        <button class="tab-btn" data-tab="colab" data-i18n="tab_colab" role="tab" aria-selected="false">Panduan &amp; API</button>
       </nav>
 
-      <div class="runtime-status" id="runtimeStatus" title="Engine status">
-        <span class="signal-dot" id="signalDot"></span>
-        <span class="status-text" id="runtimeText">Connecting…</span>
+      <div class="topbar-right">
+        <div class="ui-lang-switch" id="uiLangSwitch" role="group" aria-label="Interface language">
+          <button class="lang-btn is-active" data-ui-lang="id" title="Bahasa Indonesia">ID</button>
+          <button class="lang-btn" data-ui-lang="en" title="English">EN</button>
+          <button class="lang-btn" data-ui-lang="ja" title="日本語">日本語</button>
+        </div>
+
+        <div class="runtime-status" id="runtimeStatus" title="Engine status">
+          <span class="signal-dot" id="signalDot"></span>
+          <span class="status-text" id="runtimeText">Connecting…</span>
+        </div>
       </div>
     </header>
 
@@ -37,16 +45,16 @@
       <!-- Left Rail: Character Bank -->
       <aside class="rail rail-left">
         <div class="rail-header">
-          <h2>Characters</h2>
+          <h2 data-i18n="characters_title">Karakter</h2>
           <div class="rail-actions">
-            <button class="btn btn-subtle btn-sm" id="btnImportZip" title="Import .koeforge.zip from Colab">Import ZIP</button>
-            <button class="btn btn-primary btn-sm" id="btnNewChar">+ New</button>
+            <button class="btn btn-subtle btn-sm" id="btnImportZip" data-i18n="btn_import_zip">Import ZIP</button>
+            <button class="btn btn-primary btn-sm" id="btnNewChar" data-i18n="btn_new_char">+ Baru</button>
           </div>
           <input type="file" id="zipFileInput" accept=".zip" hidden />
         </div>
 
         <div class="lang-filter" id="charLangFilter">
-          <button class="chip is-active" data-lang="all">All</button>
+          <button class="chip is-active" data-lang="all" data-i18n="filter_all">Semua</button>
           <button class="chip" data-lang="id">ID</button>
           <button class="chip" data-lang="ja">JP</button>
           <button class="chip" data-lang="en">EN</button>
@@ -71,29 +79,29 @@
                 <p class="active-char-sub" id="activeCharTagline">Narator &amp; Karakter Santai (Indonesia)</p>
               </div>
             </div>
-            <button class="btn btn-subtle btn-sm" id="btnEditActiveChar">Edit &amp; Load .pth</button>
+            <button class="btn btn-subtle btn-sm" id="btnEditActiveChar" data-i18n="btn_edit_char">Edit &amp; Muat .pth</button>
           </div>
 
           <div class="composer-box">
             <div class="composer-toolbar">
-              <span class="composer-hint">Write script in Indonesian, Japanese, or English</span>
+              <span class="composer-hint" data-i18n="composer_hint">Ketik naskah bahasa Indonesia, Jepang, atau Inggris</span>
               <div class="sample-pills">
-                <button class="pill-btn" data-sample="id">Sample ID</button>
-                <button class="pill-btn" data-sample="ja">Sample JP</button>
-                <button class="pill-btn" data-sample="en">Sample EN</button>
+                <button class="pill-btn" data-sample="id" data-i18n="sample_id">Contoh ID</button>
+                <button class="pill-btn" data-sample="ja" data-i18n="sample_jp">Contoh JP</button>
+                <button class="pill-btn" data-sample="en" data-i18n="sample_en">Contoh EN</button>
               </div>
             </div>
             <textarea
               id="scriptInput"
               rows="6"
-              placeholder="Ketik dialog atau narasi karakter di sini... (Ctrl+Enter untuk langsung generate)"
+              placeholder="Ketik dialog atau narasi karakter di sini... (Ctrl+Enter untuk langsung buat suara)"
             >Halo semuanya! Selamat datang di KoeForge, studio suara karakter open-source gratis yang jalan langsung di PC kamu.</textarea>
             <div class="composer-footer">
               <span class="char-counter mono" id="charCounter">0 chars</span>
               <div class="composer-cta">
-                <button class="btn btn-subtle" id="btnClearScript">Clear</button>
+                <button class="btn btn-subtle" id="btnClearScript" data-i18n="btn_clear">Hapus</button>
                 <button class="btn btn-primary btn-forge" id="btnForgeVoice">
-                  <span class="btn-label">Forge voice</span>
+                  <span class="btn-label" data-i18n="btn_forge">Buat suara</span>
                   <span class="kbd mono">Ctrl+Enter</span>
                 </button>
               </div>
@@ -106,19 +114,19 @@
           <div class="monitor-deck">
             <div class="monitor-top">
               <div class="monitor-info">
-                <span class="monitor-title" id="monitorTitle">Master monitor</span>
-                <span class="monitor-meta mono" id="monitorMeta">Ready — forge a line to preview waveform</span>
+                <span class="monitor-title" id="monitorTitle" data-i18n="monitor_title">Pemutar hasil audio</span>
+                <span class="monitor-meta mono" id="monitorMeta" data-i18n="monitor_ready">Siap — klik Buat suara untuk mendengar hasilnya</span>
               </div>
               <div class="monitor-downloads">
-                <button class="btn btn-subtle btn-sm" id="btnToggleSrt" disabled>Preview SRT</button>
-                <a class="btn btn-subtle btn-sm is-disabled" id="btnDownloadSrt" download>Download SRT</a>
-                <a class="btn btn-subtle btn-sm is-disabled" id="btnDownloadAudio" download>Download Audio</a>
+                <button class="btn btn-subtle btn-sm" id="btnToggleSrt" data-i18n="btn_preview_srt" disabled>Lihat SRT</button>
+                <a class="btn btn-subtle btn-sm is-disabled" id="btnDownloadSrt" data-i18n="btn_dl_srt" download>Unduh SRT</a>
+                <a class="btn btn-subtle btn-sm is-disabled" id="btnDownloadAudio" data-i18n="btn_dl_audio" download>Unduh Audio</a>
               </div>
             </div>
 
             <div class="waveform-well">
               <canvas id="waveformCanvas" height="92"></canvas>
-              <div class="waveform-overlay" id="waveformEmpty">Audio waveform &amp; live VU signal</div>
+              <div class="waveform-overlay" id="waveformEmpty" data-i18n="waveform_empty">Gelombang audio akan muncul di sini</div>
             </div>
 
             <div class="transport-bar">
@@ -136,13 +144,13 @@
         <div class="workspace-panel" id="panel-dialog">
           <div class="section-head">
             <div>
-              <h1>Multi-character dialog scene</h1>
-              <p>Susun percakapan antar karakter dengan jeda otomatis, lalu render jadi 1 audio master + subtitle SRT.</p>
+              <h1 data-i18n="dialog_title">Percakapan multi-karakter</h1>
+              <p data-i18n="dialog_desc">Susun dialog 2 karakter atau lebih dengan jeda otomatis, lalu gabungkan jadi 1 file audio + subtitle SRT.</p>
             </div>
             <div class="head-controls">
-              <input type="text" id="sceneTitle" class="input-inline" value="Episode 01 — Intro" placeholder="Scene title" />
-              <button class="btn btn-subtle" id="btnAddDialogLine">+ Add line</button>
-              <button class="btn btn-primary" id="btnRenderScene">Render scene</button>
+              <input type="text" id="sceneTitle" class="input-inline" value="Episode 01 — Intro" placeholder="Judul adegan" />
+              <button class="btn btn-subtle" id="btnAddDialogLine" data-i18n="btn_add_line">+ Tambah baris</button>
+              <button class="btn btn-primary" id="btnRenderScene" data-i18n="btn_render_scene">Gabungkan audio</button>
             </div>
           </div>
 
@@ -151,7 +159,7 @@
           <div class="dialog-options">
             <label class="checkbox-label">
               <input type="checkbox" id="dialogIncludeSpeaker" checked />
-              Include character names in exported SRT
+              <span data-i18n="dialog_include_speaker">Tampilkan nama karakter di subtitle SRT</span>
             </label>
             <span class="mono" id="dialogStatus"></span>
           </div>
@@ -161,76 +169,75 @@
         <div class="workspace-panel" id="panel-v2v">
           <div class="section-head">
             <div>
-              <h1>Voice-to-Voice conversion</h1>
-              <p>Rekam intonasi suaramu sendiri lewat mic atau upload klip audio, lalu ubah menjadi warna suara karakter RVC yang dipilih.</p>
+              <h1 data-i18n="v2v_title">Ubah suara sendiri jadi karakter</h1>
+              <p data-i18n="v2v_desc">Rekam suaramu lewat mic atau pilih file audio, lalu ubah warna suaranya menjadi karakter RVC yang sedang dipilih.</p>
             </div>
           </div>
 
           <div class="v2v-grid">
             <div class="v2v-card">
-              <h3>1. Record from microphone</h3>
-              <p class="muted">Intonasi, emosi, dan napasmu akan dipertahankan saat dikonversi ke karakter RVC.</p>
+              <h3 data-i18n="v2v_rec_title">1. Rekam dari mikrofon</h3>
+              <p class="muted" data-i18n="v2v_rec_desc">Gaya bicara dan ekspresimu akan diikuti oleh suara karakter.</p>
               <div class="v2v-controls">
-                <button class="btn btn-danger" id="btnRecordMic">Start recording</button>
+                <button class="btn btn-danger" id="btnRecordMic" data-i18n="btn_start_rec">Mulai rekam</button>
                 <span class="mono" id="micTimer">00:00</span>
               </div>
               <audio id="v2vPreviewAudio" controls hidden></audio>
             </div>
 
             <div class="v2v-card">
-              <h3>2. Or drop an audio file</h3>
-              <p class="muted">Mendukung WAV, MP3, OGG, WEBM, atau M4A.</p>
+              <h3 data-i18n="v2v_file_title">2. Atau pilih file audio</h3>
+              <p class="muted" data-i18n="v2v_file_desc">Bisa WAV, MP3, OGG, WEBM, atau M4A.</p>
               <input type="file" id="v2vFileInput" accept="audio/*" class="file-input" />
               <div class="v2v-target">
-                Target character: <strong id="v2vCharName">Sora</strong>
+                <span data-i18n="v2v_target_label">Karakter tujuan:</span> <strong id="v2vCharName">Sora</strong>
               </div>
-              <button class="btn btn-primary" id="btnRunV2V">Convert to character voice</button>
+              <button class="btn btn-primary" id="btnRunV2V" data-i18n="btn_run_v2v">Ubah ke suara karakter</button>
             </div>
           </div>
-          <p class="muted v2v-note">Catatan: Karakter harus memiliki file model <code>.pth</code> (hasil latihan Colab) agar warna suaranya berubah. Tanpa <code>.pth</code>, audio hanya dinormalisasi.</p>
+          <p class="muted v2v-note" data-i18n="v2v_note">Tips: Fitur ini butuh karakter yang sudah memiliki model .pth hasil latihan Colab.</p>
         </div>
 
-        <!-- TAB 4: Colab & API -->
+        <!-- TAB 4: Simple Beginner Guide & API -->
         <div class="workspace-panel" id="panel-colab">
           <div class="section-head">
             <div>
-              <h1>Colab training &amp; OpenAI-compatible API</h1>
-              <p>Latih model karakter AI gratis di Google Colab GPU T4, hubungkan Colab Remote GPU Worker, atau panggil KoeForge langsung dari AI agent.</p>
+              <h1 data-i18n="guide_title">Panduan cepat &amp; akses API</h1>
+              <p data-i18n="guide_desc">Ikuti langkah simpel di bawah untuk melatih suara karakter gratis atau menghubungkan KoeForge ke aplikasi/AI di luar PC.</p>
             </div>
           </div>
 
           <div class="colab-grid">
             <div class="info-block">
-              <h3>1. Latih Karakter Gratis di Google Colab</h3>
-              <ol class="step-list">
-                <li>Buka notebook <code>colab/KoeForge_Character_Trainer.ipynb</code> di Google Colab (pilih runtime <strong>T4 GPU</strong>).</li>
-                <li>Upload 3–10 menit suara bersih karakter (anime/gacha/OC — tanpa perlu transkrip teks).</li>
-                <li>Jalankan semua cell → download file <code>karakter.koeforge.zip</code>.</li>
-                <li>Klik <strong>Import ZIP</strong> di panel kiri KoeForge — karakter langsung siap TTS ID / JP / EN!</li>
-              </ol>
+              <h3 data-i18n="guide_step1_title">1. Latih suara karakter gratis (Colab)</h3>
+              <ol class="step-list" id="guideColabSteps"></ol>
+              <div class="guide-actions">
+                <a class="btn btn-primary btn-sm" href="https://colab.research.google.com/github/Kaihusan/KoeForge/blob/main/colab/KoeForge_Character_Trainer.ipynb" target="_blank" rel="noopener" data-i18n="btn_open_trainer">Buka Colab Trainer</a>
+                <a class="btn btn-subtle btn-sm" href="https://colab.research.google.com/github/Kaihusan/KoeForge/blob/main/colab/KoeForge_Remote_GPU_Worker.ipynb" target="_blank" rel="noopener" data-i18n="btn_open_worker">Buka Colab GPU Worker</a>
+              </div>
             </div>
 
             <div class="info-block">
-              <h3>2. Engine &amp; Remote Colab GPU Worker</h3>
-              <p class="muted">Di PC tanpa GPU NVIDIA, kamu bisa jalankan RVC lokal di CPU (via <code>INSTALL-LOCAL-RVC.bat</code>) atau tempel URL dari <code>colab/KoeForge_Remote_GPU_Worker.ipynb</code> untuk konversi &lt; 1 detik.</p>
+              <h3 data-i18n="guide_step2_title">2. Pilih mesin suara RVC</h3>
+              <p class="muted small" data-i18n="guide_step2_desc">Untuk PC tanpa GPU NVIDIA: tempel URL dari Colab GPU Worker di sini agar konversi suara cepat (&lt; 1 detik), atau pasang mode CPU lokal via INSTALL-LOCAL-RVC.bat.</p>
               <div class="form-row">
-                <label for="settingRvcMode">RVC routing mode</label>
+                <label for="settingRvcMode" data-i18n="label_rvc_mode">Mode mesin RVC</label>
                 <select id="settingRvcMode">
-                  <option value="auto">Auto (Colab GPU if set, else Local RVC)</option>
-                  <option value="local">Local RVC only (CPU / CUDA)</option>
-                  <option value="remote">Remote Colab GPU only</option>
-                  <option value="off">Edge-TTS only (fastest draft)</option>
+                  <option value="auto" data-i18n="opt_rvc_auto">Otomatis (Colab GPU jika diisi, lalu Lokal)</option>
+                  <option value="local" data-i18n="opt_rvc_local">Lokal saja (CPU / NVIDIA GPU)</option>
+                  <option value="remote" data-i18n="opt_rvc_remote">Colab GPU Worker saja</option>
+                  <option value="off" data-i18n="opt_rvc_off">Edge-TTS saja (paling cepat)</option>
                 </select>
               </div>
               <div class="form-row">
-                <label for="settingWorkerUrl">Remote Colab Worker URL (optional)</label>
+                <label for="settingWorkerUrl" data-i18n="label_worker_url">URL Colab GPU Worker (opsional)</label>
                 <input type="url" id="settingWorkerUrl" placeholder="https://xxxx.trycloudflare.com" />
               </div>
               <div class="form-row">
-                <label for="settingWorkerToken">Worker Bearer Token (optional)</label>
-                <input type="password" id="settingWorkerToken" placeholder="Optional secret token" />
+                <label for="settingWorkerToken" data-i18n="label_worker_token">Token Colab Worker (opsional)</label>
+                <input type="password" id="settingWorkerToken" placeholder="Paste WORKER_TOKEN dari Colab" />
               </div>
-              <button class="btn btn-primary btn-sm" id="btnSaveSettings">Save settings</button>
+              <button class="btn btn-primary btn-sm" id="btnSaveSettings" data-i18n="btn_save_settings">Simpan pengaturan</button>
               <span class="mono save-feedback" id="settingsFeedback"></span>
             </div>
           </div>
@@ -238,27 +245,27 @@
           <div class="info-block public-block">
             <div class="api-head">
               <div class="public-title-row">
-                <h3>3. Public API Access (Luar PC / HP / Cloud Bot)</h3>
-                <span class="badge" id="publicTunnelBadge">Tunnel Offline</span>
+                <h3 data-i18n="public_title">3. API untuk luar PC (HP / Bot / AI Cloud)</h3>
+                <span class="badge" id="publicTunnelBadge">Offline</span>
               </div>
               <button class="btn btn-primary btn-sm" id="btnToggleTunnel">Start Public Tunnel</button>
             </div>
-            <p class="muted small">Buka endpoint <code>/v1/*</code> ke internet lewat Cloudflare Quick Tunnel gratis. Studio UI, setting, dan upload <code>.pth</code> tetap terkunci khusus <code>localhost</code> (403 dari luar).</p>
+            <p class="muted small" data-i18n="public_desc">Klik tombol di atas untuk mendapat alamat URL publik gratis. Aman: orang luar hanya bisa memanggil TTS jika punya Secret API Key, tidak bisa membuka menu Studio atau mengubah karakter kamu.</p>
 
             <div class="form-grid-2 public-fields">
               <div class="form-row">
-                <label for="publicBaseUrl">Public Base URL (OpenAI-Compatible)</label>
+                <label for="publicBaseUrl" data-i18n="label_public_url">Alamat API Publik (Base URL)</label>
                 <div class="input-copy-row">
-                  <input type="text" id="publicBaseUrl" class="mono" readonly placeholder="Klik Start Public Tunnel untuk dapat URL..." />
-                  <button class="btn btn-subtle btn-sm" id="btnCopyPublicUrl" disabled>Copy</button>
+                  <input type="text" id="publicBaseUrl" class="mono" readonly placeholder="Klik Nyalakan Tunnel untuk dapat URL..." />
+                  <button class="btn btn-subtle btn-sm" id="btnCopyPublicUrl" data-i18n="btn_copy" disabled>Salin</button>
                 </div>
               </div>
               <div class="form-row">
-                <label for="publicApiKey">Secret API Key (Wajib untuk akses luar)</label>
+                <label for="publicApiKey" data-i18n="label_api_key">Secret API Key (Wajib untuk akses luar)</label>
                 <div class="input-copy-row">
                   <input type="text" id="publicApiKey" class="mono" readonly />
-                  <button class="btn btn-subtle btn-sm" id="btnCopyApiKey">Copy</button>
-                  <button class="btn btn-subtle btn-sm" id="btnRotateApiKey" title="Buat API key baru">Rotate</button>
+                  <button class="btn btn-subtle btn-sm" id="btnCopyApiKey" data-i18n="btn_copy">Salin</button>
+                  <button class="btn btn-subtle btn-sm" id="btnRotateApiKey" data-i18n="btn_rotate">Ganti</button>
                 </div>
               </div>
             </div>
@@ -266,40 +273,31 @@
 
           <div class="info-block api-block">
             <div class="api-head">
-              <h3>4. OpenAI-Compatible TTS API Snippet</h3>
-              <button class="btn btn-subtle btn-sm" id="btnCopyApi">Copy Python snippet</button>
+              <h3 data-i18n="snippet_title">4. Contoh kode sambung ke AI (OpenAI SDK)</h3>
+              <button class="btn btn-subtle btn-sm" id="btnCopyApi" data-i18n="btn_copy_snippet">Salin kode Python</button>
             </div>
-            <p class="muted">Otomatis menyesuaikan URL &amp; API Key (Lokal atau Public Tunnel aktif) serta karakter yang sedang kamu pilih.</p>
-            <pre class="code-box mono" id="apiSnippet">from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:7860/v1", api_key="local")
-response = client.audio.speech.create(
-    model="koeforge-v1",
-    voice="sora-id",          # Character ID or Edge voice name
-    input="Halo! Ini suara karakter lokal gratis dari KoeForge.",
-    response_format="wav",
-)
-response.stream_to_file("vo_output.wav")</pre>
+            <p class="muted small" data-i18n="snippet_desc">Kode ini otomatis menyesuaikan karakter yang sedang dipilih serta URL Lokal / Publik yang aktif.</p>
+            <pre class="code-box mono" id="apiSnippet"></pre>
           </div>
         </div>
       </section>
 
-      <!-- Right Rail: Tuning & Recent Takes -->
+      <!-- Right Rail: Clean Voice Tuning Only (Recent Takes Removed) -->
       <aside class="rail rail-right">
         <div class="tuning-section">
           <div class="rail-header">
-            <h2>Voice tuning</h2>
-            <button class="btn btn-subtle btn-sm" id="btnSaveTuning">Save to char</button>
+            <h2 data-i18n="tuning_title">Pengaturan suara</h2>
+            <button class="btn btn-subtle btn-sm" id="btnSaveTuning" data-i18n="btn_save_tuning">Simpan</button>
           </div>
 
           <div class="control-group">
-            <label for="tuneBaseVoice">Base TTS voice (ID / JP / EN)</label>
+            <label for="tuneBaseVoice" data-i18n="label_base_voice">Suara dasar (ID / JP / EN)</label>
             <select id="tuneBaseVoice"></select>
           </div>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneSpeed">Speaking speed</label>
+              <label for="tuneSpeed" data-i18n="label_speed">Kecepatan bicara</label>
               <span class="mono" id="valSpeed">+0%</span>
             </div>
             <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
@@ -307,7 +305,7 @@ response.stream_to_file("vo_output.wav")</pre>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneEdgePitch">Base tone pitch</label>
+              <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada suara dasar</label>
               <span class="mono" id="valEdgePitch">+0Hz</span>
             </div>
             <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
@@ -317,15 +315,16 @@ response.stream_to_file("vo_output.wav")</pre>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneRvcPitch">RVC pitch shift</label>
+              <label for="tuneRvcPitch" data-i18n="label_rvc_pitch">Tinggi suara karakter (Pitch)</label>
               <span class="mono" id="valRvcPitch">0 st</span>
             </div>
             <input type="range" id="tuneRvcPitch" min="-12" max="12" step="1" value="0" />
+            <span class="field-tip" data-i18n="tip_rvc_pitch">0 = gender sama · +12 = pria ke wanita · -12 = wanita ke pria</span>
           </div>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneIndexRate">RVC timbre blend (.index)</label>
+              <label for="tuneIndexRate" data-i18n="label_index_rate">Kemiripan karakter (.index)</label>
               <span class="mono" id="valIndexRate">0.65</span>
             </div>
             <input type="range" id="tuneIndexRate" min="0" max="1" step="0.05" value="0.65" />
@@ -333,7 +332,7 @@ response.stream_to_file("vo_output.wav")</pre>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneProtect">Consonant protect</label>
+              <label for="tuneProtect" data-i18n="label_protect">Kejelasan pengucapan</label>
               <span class="mono" id="valProtect">0.33</span>
             </div>
             <input type="range" id="tuneProtect" min="0" max="0.5" step="0.01" value="0.33" />
@@ -341,28 +340,20 @@ response.stream_to_file("vo_output.wav")</pre>
 
           <div class="control-row-2">
             <div class="control-group">
-              <label for="tuneFormat">Format</label>
+              <label for="tuneFormat" data-i18n="label_format">Format</label>
               <select id="tuneFormat">
                 <option value="wav">WAV (Studio)</option>
                 <option value="mp3">MP3 (192k)</option>
               </select>
             </div>
             <div class="control-group">
-              <label for="tuneEngine">Engine</label>
+              <label for="tuneEngine" data-i18n="label_engine">Mesin</label>
               <select id="tuneEngine">
-                <option value="auto">Auto (RVC if loaded)</option>
-                <option value="edge">Edge-TTS draft</option>
+                <option value="auto" data-i18n="opt_eng_auto">Otomatis</option>
+                <option value="edge" data-i18n="opt_eng_edge">Edge cepat</option>
               </select>
             </div>
           </div>
-        </div>
-
-        <div class="takes-section">
-          <div class="rail-header">
-            <h2>Recent takes</h2>
-            <span class="mono count-pill" id="takesCount">0</span>
-          </div>
-          <div class="takes-list" id="takesList"></div>
         </div>
       </aside>
     </main>
@@ -372,45 +363,45 @@ response.stream_to_file("vo_output.wav")</pre>
   <div class="modal-backdrop" id="charModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
-        <h2 id="modalTitle">New character</h2>
+        <h2 id="modalTitle" data-i18n="modal_new_char">Karakter baru</h2>
         <button class="btn-icon" id="btnCloseModal" aria-label="Close">✕</button>
       </div>
       <form id="charForm" class="modal-body">
         <input type="hidden" id="editCharId" />
         <div class="form-grid-2">
           <div class="form-row">
-            <label for="charName">Character name</label>
-            <input type="text" id="charName" required placeholder="e.g. Aemeath" />
+            <label for="charName" data-i18n="label_char_name">Nama karakter</label>
+            <input type="text" id="charName" required placeholder="mis. Aemeath" />
           </div>
           <div class="form-row">
-            <label for="charLang">Primary language</label>
+            <label for="charLang" data-i18n="label_char_lang">Bahasa utama</label>
             <select id="charLang">
-              <option value="id">Indonesian (ID)</option>
-              <option value="ja">Japanese (JP)</option>
+              <option value="id">Indonesia (ID)</option>
+              <option value="ja">日本語 (JP)</option>
               <option value="en">English (EN)</option>
             </select>
           </div>
         </div>
 
         <div class="form-row">
-          <label for="charTagline">Short description</label>
-          <input type="text" id="charTagline" placeholder="e.g. Calm anime narrator / gacha heroine" />
+          <label for="charTagline" data-i18n="label_char_desc">Deskripsi singkat</label>
+          <input type="text" id="charTagline" placeholder="mis. Karakter anime santai" />
         </div>
 
         <div class="form-grid-2">
           <div class="form-row">
-            <label for="charBaseVoice">Default base voice</label>
+            <label for="charBaseVoice" data-i18n="label_char_voice">Suara dasar default</label>
             <select id="charBaseVoice"></select>
           </div>
           <div class="form-row">
-            <label for="charAccent">Accent color</label>
+            <label for="charAccent" data-i18n="label_char_color">Warna ikon</label>
             <input type="color" id="charAccent" value="#E5A23C" />
           </div>
         </div>
 
         <div class="asset-upload-box">
-          <div class="asset-title">Trained RVC Model &amp; Avatar (optional)</div>
-          <p class="muted small">Upload file <code>.pth</code> dan <code>.index</code> hasil latihan Google Colab. Hanya gunakan file <code>.pth</code> dari latihanmu sendiri atau sumber tepercaya.</p>
+          <div class="asset-title" data-i18n="modal_assets_title">Model RVC (.pth) &amp; Avatar (opsional)</div>
+          <p class="muted small" data-i18n="modal_assets_desc">Upload file .pth dan .index hasil latihan Google Colab. Hanya gunakan file .pth dari latihanmu sendiri atau sumber tepercaya.</p>
           <div class="form-grid-3">
             <div class="form-row">
               <label for="filePth">Model (.pth)</label>
@@ -428,10 +419,10 @@ response.stream_to_file("vo_output.wav")</pre>
         </div>
 
         <div class="modal-foot">
-          <button type="button" class="btn btn-danger-outline" id="btnDeleteChar" hidden>Delete character</button>
+          <button type="button" class="btn btn-danger-outline" id="btnDeleteChar" data-i18n="btn_delete_char" hidden>Hapus karakter</button>
           <div class="modal-foot-right">
-            <button type="button" class="btn btn-subtle" id="btnCancelModal">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="btnSaveChar">Save character</button>
+            <button type="button" class="btn btn-subtle" id="btnCancelModal" data-i18n="btn_cancel">Batal</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveChar" data-i18n="btn_save_char">Simpan karakter</button>
           </div>
         </div>
       </form>
@@ -440,6 +431,6 @@ response.stream_to_file("vo_output.wav")</pre>
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=1.2.0"></script>
 </body>
 </html>

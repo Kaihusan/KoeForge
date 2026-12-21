@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
 import shutil
@@ -187,6 +188,7 @@ class SettingsPayload(BaseModel):
     contentvec_model: str | None = None
     public_only_v1: bool | None = None
     require_api_key_local: bool | None = None
+    ui_language: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -232,7 +234,7 @@ async def api_public_tunnel_start(request: Request) -> dict[str, Any]:
 
     port = int(os.environ.get("KOEFORGE_PORT") or request.url.port or 7860)
     try:
-        st = tunnel_manager.start(port=port)
+        st = await asyncio.to_thread(tunnel_manager.start, port)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return {**st, "public_api_key": settings["public_api_key"]}
@@ -241,7 +243,7 @@ async def api_public_tunnel_start(request: Request) -> dict[str, Any]:
 @app.post("/api/public/tunnel/stop")
 async def api_public_tunnel_stop() -> dict[str, Any]:
     settings = load_settings()
-    st = tunnel_manager.stop()
+    st = await asyncio.to_thread(tunnel_manager.stop)
     return {**st, "public_api_key": settings.get("public_api_key", "")}
 
 

@@ -1,8 +1,357 @@
-/* KoeForge Studio Frontend Controller */
+/* KoeForge Studio Frontend Controller (ID / EN / JA) */
+const I18N = {
+  id: {
+    tab_studio: "Studio Suara",
+    tab_dialog: "Dialog",
+    tab_v2v: "Ubah Suara",
+    tab_colab: "Panduan & API",
+    characters_title: "Karakter",
+    btn_import_zip: "Import ZIP",
+    btn_new_char: "+ Baru",
+    filter_all: "Semua",
+    btn_edit_char: "Edit & Muat .pth",
+    composer_hint: "Ketik naskah bahasa Indonesia, Jepang, atau Inggris",
+    sample_id: "Contoh ID",
+    sample_jp: "Contoh JP",
+    sample_en: "Contoh EN",
+    script_placeholder: "Ketik dialog atau narasi karakter di sini... (Ctrl+Enter untuk langsung buat suara)",
+    btn_clear: "Hapus",
+    btn_forge: "Buat suara",
+    btn_forging: "Memproses…",
+    monitor_title: "Pemutar hasil audio",
+    monitor_ready: "Siap — klik Buat suara untuk mendengar hasilnya",
+    btn_preview_srt: "Lihat SRT",
+    btn_dl_srt: "Unduh SRT",
+    btn_dl_audio: "Unduh Audio",
+    waveform_empty: "Gelombang audio akan muncul di sini",
+    dialog_title: "Percakapan multi-karakter",
+    dialog_desc: "Susun dialog 2 karakter atau lebih dengan jeda otomatis, lalu gabungkan jadi 1 file audio + subtitle SRT.",
+    btn_add_line: "+ Tambah baris",
+    btn_render_scene: "Gabungkan audio",
+    btn_rendering: "Menggabungkan…",
+    dialog_include_speaker: "Tampilkan nama karakter di subtitle SRT",
+    v2v_title: "Ubah suara sendiri jadi karakter",
+    v2v_desc: "Rekam suaramu lewat mic atau pilih file audio, lalu ubah warna suaranya menjadi karakter RVC yang sedang dipilih.",
+    v2v_rec_title: "1. Rekam dari mikrofon",
+    v2v_rec_desc: "Gaya bicara dan ekspresimu akan diikuti oleh suara karakter.",
+    btn_start_rec: "Mulai rekam",
+    btn_stop_rec: "Berhenti rekam",
+    v2v_file_title: "2. Atau pilih file audio",
+    v2v_file_desc: "Bisa WAV, MP3, OGG, WEBM, atau M4A.",
+    v2v_target_label: "Karakter tujuan:",
+    btn_run_v2v: "Ubah ke suara karakter",
+    btn_converting: "Mengonversi…",
+    v2v_note: "Tips: Fitur ini butuh karakter yang sudah memiliki model .pth hasil latihan Colab.",
+    guide_title: "Panduan cepat & akses API",
+    guide_desc: "Langkah simpel untuk pemula: latih karakter gratis di Colab, pilih mesin suara, atau buka API agar bisa dipakai dari luar PC.",
+    guide_step1_title: "1. Latih suara karakter gratis (Colab)",
+    guide_steps: [
+      "Klik tombol Buka Colab Trainer di bawah, lalu di Colab pilih menu Runtime → Change runtime type → T4 GPU.",
+      "Upload 3–10 menit suara bersih karakter (tanpa musik latar), lalu jalankan semua sel.",
+      "Selesai latihan, otomatis terunduh file .koeforge.zip.",
+      "Klik Import ZIP di pojok kiri atas KoeForge — karakter langsung siap dipakai!"
+    ],
+    btn_open_trainer: "Buka Colab Trainer",
+    btn_open_worker: "Buka Colab GPU Worker",
+    guide_step2_title: "2. Pilih mesin suara RVC",
+    guide_step2_desc: "Jika PC tidak punya GPU NVIDIA: buka Colab GPU Worker, lalu tempel URL & Token-nya di sini agar suara cepat (< 1 detik).",
+    label_rvc_mode: "Mode mesin RVC",
+    opt_rvc_auto: "Otomatis (Colab GPU jika diisi, lalu Lokal)",
+    opt_rvc_local: "Lokal saja (CPU / NVIDIA GPU)",
+    opt_rvc_remote: "Colab GPU Worker saja",
+    opt_rvc_off: "Edge-TTS saja (paling cepat)",
+    label_worker_url: "URL Colab GPU Worker (opsional)",
+    label_worker_token: "Token Colab Worker (opsional)",
+    btn_save_settings: "Simpan pengaturan",
+    public_title: "3. API untuk luar PC (HP / Bot / AI Cloud)",
+    public_desc: "Klik tombol di kanan untuk mendapat URL publik gratis. Aman: pihak luar hanya bisa panggil TTS jika punya API Key, tidak bisa membuka menu Studio.",
+    btn_start_tunnel: "Nyalakan Tunnel Publik",
+    btn_stop_tunnel: "Matikan Tunnel",
+    btn_starting_tunnel: "Menyalakan…",
+    btn_stopping_tunnel: "Mematikan…",
+    badge_tunnel_live: "Publik Aktif",
+    badge_tunnel_off: "Offline",
+    label_public_url: "Alamat API Publik (Base URL)",
+    placeholder_public_url: "Klik Nyalakan Tunnel Publik untuk dapat URL…",
+    label_api_key: "Secret API Key (Wajib untuk akses luar)",
+    btn_copy: "Salin",
+    btn_rotate: "Ganti",
+    snippet_title: "4. Contoh kode sambung ke AI (OpenAI SDK)",
+    snippet_desc: "Otomatis menyesuaikan karakter aktif serta URL Lokal atau Publik yang sedang menyala.",
+    btn_copy_snippet: "Salin kode Python",
+    tuning_title: "Pengaturan suara",
+    btn_save_tuning: "Simpan",
+    label_base_voice: "Suara dasar (ID / JP / EN)",
+    label_speed: "Kecepatan bicara",
+    label_edge_pitch: "Nada suara dasar",
+    label_rvc_pitch: "Tinggi suara karakter (Pitch)",
+    tip_rvc_pitch: "0 = gender sama · +12 = pria ke wanita · -12 = wanita ke pria",
+    label_index_rate: "Kemiripan karakter (.index)",
+    label_protect: "Kejelasan pengucapan",
+    label_format: "Format",
+    label_engine: "Mesin",
+    opt_eng_auto: "Otomatis",
+    opt_eng_edge: "Edge cepat",
+    modal_new_char: "Karakter baru",
+    modal_edit_char: "Edit karakter",
+    label_char_name: "Nama karakter",
+    label_char_lang: "Bahasa utama",
+    label_char_desc: "Deskripsi singkat",
+    label_char_voice: "Suara dasar default",
+    label_char_color: "Warna ikon",
+    modal_assets_title: "Model RVC (.pth) & Avatar (opsional)",
+    modal_assets_desc: "Upload file .pth dan .index hasil latihan Google Colab. Hanya gunakan file .pth dari latihanmu sendiri atau sumber tepercaya.",
+    btn_delete_char: "Hapus karakter",
+    btn_cancel: "Batal",
+    btn_save_char: "Simpan karakter",
+    pause_label: "Jeda (ms)",
+    line_placeholder: "Tulis baris dialog",
+    toast_empty_script: "Tulis naskah terlebih dahulu.",
+    toast_copied: "Berhasil disalin!",
+    toast_saved: "Tersimpan!",
+    status_edge_only: "Edge Siap · RVC Opsional",
+    status_colab: "Edge + Colab GPU",
+    status_local: "Edge + RVC Lokal",
+  },
+  en: {
+    tab_studio: "Voice Studio",
+    tab_dialog: "Dialog Scene",
+    tab_v2v: "Voice-to-Voice",
+    tab_colab: "Guide & API",
+    characters_title: "Characters",
+    btn_import_zip: "Import ZIP",
+    btn_new_char: "+ New",
+    filter_all: "All",
+    btn_edit_char: "Edit & Load .pth",
+    composer_hint: "Write your script in Indonesian, Japanese, or English",
+    sample_id: "Sample ID",
+    sample_jp: "Sample JP",
+    sample_en: "Sample EN",
+    script_placeholder: "Type character dialogue or narration here... (Ctrl+Enter to generate)",
+    btn_clear: "Clear",
+    btn_forge: "Generate voice",
+    btn_forging: "Generating…",
+    monitor_title: "Audio player",
+    monitor_ready: "Ready — click Generate voice to hear the result",
+    btn_preview_srt: "Preview SRT",
+    btn_dl_srt: "Download SRT",
+    btn_dl_audio: "Download Audio",
+    waveform_empty: "Audio waveform will appear here",
+    dialog_title: "Multi-character dialog",
+    dialog_desc: "Build a conversation between characters with automatic pauses, then export one master audio + SRT subtitles.",
+    btn_add_line: "+ Add line",
+    btn_render_scene: "Render scene",
+    btn_rendering: "Rendering…",
+    dialog_include_speaker: "Include character names in SRT subtitles",
+    v2v_title: "Voice-to-Voice conversion",
+    v2v_desc: "Record your own voice or upload a clip, then transform it into your selected RVC character.",
+    v2v_rec_title: "1. Record from microphone",
+    v2v_rec_desc: "Your pacing and emotion will be carried into the character voice.",
+    btn_start_rec: "Start recording",
+    btn_stop_rec: "Stop recording",
+    v2v_file_title: "2. Or pick an audio file",
+    v2v_file_desc: "Supports WAV, MP3, OGG, WEBM, or M4A.",
+    v2v_target_label: "Target character:",
+    btn_run_v2v: "Convert voice",
+    btn_converting: "Converting…",
+    v2v_note: "Tip: Requires a character with a trained .pth model from Colab.",
+    guide_title: "Quick guide & API access",
+    guide_desc: "Simple beginner steps to train a free character voice in Colab or connect KoeForge to external apps & AI bots.",
+    guide_step1_title: "1. Train a character for free (Colab)",
+    guide_steps: [
+      "Click Open Colab Trainer below, then in Colab select Runtime → Change runtime type → T4 GPU.",
+      "Upload 3–10 minutes of clean dry voice audio (no background music), then run all cells.",
+      "When finished, Colab automatically downloads a .koeforge.zip file.",
+      "Click Import ZIP in the top-left of KoeForge — your character is ready to speak!"
+    ],
+    btn_open_trainer: "Open Colab Trainer",
+    btn_open_worker: "Open Colab GPU Worker",
+    guide_step2_title: "2. Choose RVC voice engine",
+    guide_step2_desc: "No NVIDIA GPU? Open Colab GPU Worker and paste its URL & Token below for fast (< 1s) conversion, or install local CPU RVC via INSTALL-LOCAL-RVC.bat.",
+    label_rvc_mode: "RVC routing mode",
+    opt_rvc_auto: "Auto (Colab GPU if set, else Local)",
+    opt_rvc_local: "Local only (CPU / NVIDIA GPU)",
+    opt_rvc_remote: "Colab GPU Worker only",
+    opt_rvc_off: "Edge-TTS only (fastest draft)",
+    label_worker_url: "Colab GPU Worker URL (optional)",
+    label_worker_token: "Colab Worker Token (optional)",
+    btn_save_settings: "Save settings",
+    public_title: "3. Public API (Phone / Cloud Bot / External AI)",
+    public_desc: "Click Start Public Tunnel for a free HTTPS endpoint. Safe: external callers can only access /v1/* TTS with your API Key; Studio UI and uploads stay localhost-only.",
+    btn_start_tunnel: "Start Public Tunnel",
+    btn_stop_tunnel: "Stop Tunnel",
+    btn_starting_tunnel: "Starting…",
+    btn_stopping_tunnel: "Stopping…",
+    badge_tunnel_live: "Public Live",
+    badge_tunnel_off: "Offline",
+    label_public_url: "Public Base URL (OpenAI-Compatible)",
+    placeholder_public_url: "Click Start Public Tunnel to get a public URL…",
+    label_api_key: "Secret API Key (Required for external access)",
+    btn_copy: "Copy",
+    btn_rotate: "Rotate",
+    snippet_title: "4. Connect to AI (OpenAI SDK snippet)",
+    snippet_desc: "Automatically uses your active character and switches between Local and live Public URL.",
+    btn_copy_snippet: "Copy Python code",
+    tuning_title: "Voice tuning",
+    btn_save_tuning: "Save",
+    label_base_voice: "Base TTS voice (ID / JP / EN)",
+    label_speed: "Speaking speed",
+    label_edge_pitch: "Base tone pitch",
+    label_rvc_pitch: "Character pitch shift",
+    tip_rvc_pitch: "0 = same gender · +12 = male to female · -12 = female to male",
+    label_index_rate: "Character similarity (.index)",
+    label_protect: "Pronunciation clarity",
+    label_format: "Format",
+    label_engine: "Engine",
+    opt_eng_auto: "Auto",
+    opt_eng_edge: "Fast Edge",
+    modal_new_char: "New character",
+    modal_edit_char: "Edit character",
+    label_char_name: "Character name",
+    label_char_lang: "Primary language",
+    label_char_desc: "Short description",
+    label_char_voice: "Default base voice",
+    label_char_color: "Icon color",
+    modal_assets_title: "RVC Model (.pth) & Avatar (optional)",
+    modal_assets_desc: "Upload .pth and .index files trained in Google Colab. Only use .pth files you trained yourself or trust.",
+    btn_delete_char: "Delete character",
+    btn_cancel: "Cancel",
+    btn_save_char: "Save character",
+    pause_label: "Pause (ms)",
+    line_placeholder: "Write dialogue line",
+    toast_empty_script: "Please enter a script first.",
+    toast_copied: "Copied to clipboard!",
+    toast_saved: "Saved!",
+    status_edge_only: "Edge Ready · RVC Optional",
+    status_colab: "Edge + Colab GPU",
+    status_local: "Edge + Local RVC",
+  },
+  ja: {
+    tab_studio: "音声スタジオ",
+    tab_dialog: "会話シーン",
+    tab_v2v: "声質変換",
+    tab_colab: "ガイド＆API",
+    characters_title: "キャラクター",
+    btn_import_zip: "ZIP読込",
+    btn_new_char: "+ 新規",
+    filter_all: "すべて",
+    btn_edit_char: "編集 / .pth読込",
+    composer_hint: "日本語・インドネシア語・英語でセリフを入力してください",
+    sample_id: "例文 ID",
+    sample_jp: "例文 JP",
+    sample_en: "例文 EN",
+    script_placeholder: "ここにセリフやナレーションを入力…（Ctrl+Enter で音声生成）",
+    btn_clear: "クリア",
+    btn_forge: "音声を生成",
+    btn_forging: "生成中…",
+    monitor_title: "音声プレイヤー",
+    monitor_ready: "準備完了 —「音声を生成」を押して再生できます",
+    btn_preview_srt: "SRT表示",
+    btn_dl_srt: "SRT保存",
+    btn_dl_audio: "音声保存",
+    waveform_empty: "音声波形がここに表示されます",
+    dialog_title: "複数キャラクターの会話",
+    dialog_desc: "キャラクターごとのセリフと間（ポーズ）を設定し、1本の音声とSRT字幕をまとめて書き出します。",
+    btn_add_line: "+ 行を追加",
+    btn_render_scene: "会話を書き出す",
+    btn_rendering: "書き出し中…",
+    dialog_include_speaker: "SRT字幕にキャラクター名を含める",
+    v2v_title: "声質変換 (Voice-to-Voice)",
+    v2v_desc: "マイクで録音または音声ファイルを選び、選択中のRVCキャラクターの声に変換します。",
+    v2v_rec_title: "1. マイクで録音",
+    v2v_rec_desc: "抑揚や感情をそのままキャラクターの声に反映できます。",
+    btn_start_rec: "録音開始",
+    btn_stop_rec: "録音停止",
+    v2v_file_title: "2. または音声ファイルを選択",
+    v2v_file_desc: "WAV / MP3 / OGG / WEBM / M4A に対応。",
+    v2v_target_label: "変換先キャラ:",
+    btn_run_v2v: "キャラの声に変換",
+    btn_converting: "変換中…",
+    v2v_note: "ヒント：Colabで学習した .pth モデルが設定されているキャラクターが必要です。",
+    guide_title: "かんたんガイド＆API接続",
+    guide_desc: "初心者向け手順：Google Colabで無料学習する方法と、外部アプリ・AIボットからAPIを使う設定です。",
+    guide_step1_title: "1. 無料でキャラ音声を学習 (Colab)",
+    guide_steps: [
+      "下の「Colab学習ノートを開く」を押し、Colab上部で ランタイム → ランタイムのタイプを変更 → T4 GPU を選択。",
+      "BGMなしのクリアな音声（3〜10分）をアップロードして全セルを実行。",
+      "完了すると .koeforge.zip が自動ダウンロードされます。",
+      "KoeForge左上の「ZIP読込」を押すだけで登録完了！"
+    ],
+    btn_open_trainer: "Colab学習ノートを開く",
+    btn_open_worker: "Colab GPUワーカーを開く",
+    guide_step2_title: "2. RVC音声エンジンの選択",
+    guide_step2_desc: "NVIDIA GPUがないPCでは、Colab GPUワーカーのURLとトークンを貼るだけで高速（1秒未満）に変換できます。",
+    label_rvc_mode: "RVC動作モード",
+    opt_rvc_auto: "自動（Colab GPU優先、未設定ならローカル）",
+    opt_rvc_local: "ローカルのみ（CPU / NVIDIA GPU）",
+    opt_rvc_remote: "Colab GPUワーカーのみ",
+    opt_rvc_off: "Edge-TTSのみ（最速）",
+    label_worker_url: "Colab GPUワーカーURL（任意）",
+    label_worker_token: "ワーカー認証トークン（任意）",
+    btn_save_settings: "設定を保存",
+    public_title: "3. 外部公開API（スマホ・外部AI・ボット向け）",
+    public_desc: "右のボタンで無料の公開URLを発行します。安全設計：外部からはAPIキー付きの /v1/* のみ許可され、スタジオ画面や設定は開けません。",
+    btn_start_tunnel: "公開トンネル開始",
+    btn_stop_tunnel: "トンネル停止",
+    btn_starting_tunnel: "開始中…",
+    btn_stopping_tunnel: "停止中…",
+    badge_tunnel_live: "公開中",
+    badge_tunnel_off: "停止中",
+    label_public_url: "公開ベースURL (OpenAI互換)",
+    placeholder_public_url: "「公開トンネル開始」を押すとURLが表示されます…",
+    label_api_key: "シークレットAPIキー（外部アクセス必須）",
+    btn_copy: "コピー",
+    btn_rotate: "再発行",
+    snippet_title: "4. AI連携コード例 (OpenAI SDK)",
+    snippet_desc: "選択中のキャラクターと、ローカル／公開URLに自動で切り替わります。",
+    btn_copy_snippet: "Pythonコードをコピー",
+    tuning_title: "音声調整",
+    btn_save_tuning: "保存",
+    label_base_voice: "ベース音声 (ID / JP / EN)",
+    label_speed: "話すスピード",
+    label_edge_pitch: "ベース音程",
+    label_rvc_pitch: "キャラ音程 (Pitch)",
+    tip_rvc_pitch: "0 = 同性 · +12 = 男性→女性 · -12 = 女性→男性",
+    label_index_rate: "声質の似せ具合 (.index)",
+    label_protect: "発音のクリアさ",
+    label_format: "形式",
+    label_engine: "エンジン",
+    opt_eng_auto: "自動",
+    opt_eng_edge: "Edge高速",
+    modal_new_char: "新規キャラクター",
+    modal_edit_char: "キャラクター編集",
+    label_char_name: "キャラクター名",
+    label_char_lang: "主な言語",
+    label_char_desc: "ひとこと説明",
+    label_char_voice: "標準ベース音声",
+    label_char_color: "アイコン色",
+    modal_assets_title: "RVCモデル (.pth) ＆ アイコン（任意）",
+    modal_assets_desc: "Colabで学習した .pth と .index を選択してください。自分で学習したものなど信頼できるファイルのみ使用してください。",
+    btn_delete_char: "削除",
+    btn_cancel: "キャンセル",
+    btn_save_char: "保存する",
+    pause_label: "間 (ms)",
+    line_placeholder: "セリフを入力",
+    toast_empty_script: "先にセリフを入力してください。",
+    toast_copied: "コピーしました！",
+    toast_saved: "保存しました！",
+    status_edge_only: "Edge準備完了・RVC任意",
+    status_colab: "Edge + Colab GPU",
+    status_local: "Edge + ローカルRVC",
+  },
+};
+
+const SAMPLES = {
+  id: "Halo semuanya! Selamat datang di KoeForge. Sekarang karakter AI kamu bisa ngomong Bahasa Indonesia dengan natural, gratis tanpa langganan.",
+  ja: "こんにちは！コエフォージへようこそ。無料で自分だけのAIキャラクターボイスを作って、自由に話させることができますよ。",
+  en: "Welcome to KoeForge, your free local character voice studio. Train once in Colab, then forge expressive lines in Indonesian, Japanese, or English anytime.",
+};
+
 const state = {
+  uiLang: localStorage.getItem("koeforge_ui_lang") || "id",
+  rvcStatus: null,
   characters: [],
   edgeVoices: [],
-  takes: [],
   activeCharId: null,
   charLangFilter: "all",
   currentTake: null,
@@ -24,13 +373,8 @@ const state = {
   rafId: null,
 };
 
-const SAMPLES = {
-  id: "Halo semuanya! Selamat datang di KoeForge. Sekarang karakter AI kamu bisa ngomong Bahasa Indonesia dengan natural, gratis tanpa langganan.",
-  ja: "こんにちは！コエフォージへようこそ。無料で自分だけのAIキャラクターボイスを作って、自由に話させることができますよ。",
-  en: "Welcome to KoeForge, your free local character voice studio. Train once in Colab, then forge expressive lines in Indonesian, Japanese, or English anytime.",
-};
-
 const $ = (id) => document.getElementById(id);
+const t = (key) => (I18N[state.uiLang] || I18N.id)[key] || I18N.en[key] || key;
 
 function toast(msg) {
   const el = $("toast");
@@ -56,21 +400,66 @@ async function api(path, options = {}) {
   return data;
 }
 
+/* ---------------- Internationalization (ID / EN / JA) ---------------- */
+function applyLanguage(lang, persist = false) {
+  state.uiLang = I18N[lang] ? lang : "id";
+  localStorage.setItem("koeforge_ui_lang", state.uiLang);
+  document.documentElement.lang = state.uiLang;
+
+  $("uiLangSwitch")
+    .querySelectorAll(".lang-btn")
+    .forEach((btn) => btn.classList.toggle("is-active", btn.dataset.uiLang === state.uiLang));
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (key && I18N[state.uiLang][key]) {
+      el.textContent = t(key);
+    }
+  });
+
+  $("scriptInput").placeholder = t("script_placeholder");
+  $("publicBaseUrl").placeholder = t("placeholder_public_url");
+
+  // Beginner Colab steps list
+  const stepsEl = $("guideColabSteps");
+  if (stepsEl) {
+    stepsEl.innerHTML = (t("guide_steps") || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+  }
+
+  if (state.rvcStatus) updateRuntimeBadge(state.rvcStatus);
+  applyPublicStatus(state.publicStatus);
+  renderDialogLines();
+
+  if (persist) {
+    api("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ui_language: state.uiLang }),
+    }).catch(() => {});
+  }
+}
+
 /* ---------------- Initialization ---------------- */
 async function init() {
   bindEvents();
+  applyLanguage(state.uiLang, false);
   try {
-    const [health, charsRes, voicesRes, takesRes, settingsRes, publicRes] = await Promise.all([
+    const [health, charsRes, voicesRes, settingsRes, publicRes] = await Promise.all([
       api("/api/health"),
       api("/api/characters"),
       api("/api/voices/edge"),
-      api("/api/takes"),
       api("/api/settings"),
       api("/api/public/status"),
     ]);
 
     $("appVersion").textContent = `v${health.version}`;
-    updateRuntimeBadge(health.rvc);
+    state.rvcStatus = health.rvc;
+
+    if (!localStorage.getItem("koeforge_ui_lang") && settingsRes.settings?.ui_language) {
+      applyLanguage(settingsRes.settings.ui_language, false);
+    } else {
+      updateRuntimeBadge(health.rvc);
+    }
 
     state.edgeVoices = voicesRes.voices || [];
     populateVoiceSelect($("tuneBaseVoice"));
@@ -82,12 +471,6 @@ async function init() {
     }
     renderCharacterList();
     syncActiveCharacterUI();
-
-    state.takes = takesRes.takes || [];
-    renderTakes();
-    if (state.takes.length) {
-      loadTakeIntoMonitor(state.takes[0], "", false);
-    }
 
     applySettingsToForm(settingsRes.settings);
     applyPublicStatus(publicRes);
@@ -101,15 +484,16 @@ async function init() {
 }
 
 function updateRuntimeBadge(rvc) {
+  state.rvcStatus = rvc;
   const dot = $("signalDot");
   const txt = $("runtimeText");
   dot.classList.add("is-ready");
   if (rvc?.remote_configured) {
-    txt.textContent = "Edge + Colab GPU";
+    txt.textContent = t("status_colab");
   } else if (rvc?.local_ready) {
-    txt.textContent = `Edge + Local RVC (${rvc.device.toUpperCase()})`;
+    txt.textContent = `${t("status_local")} (${rvc.device.toUpperCase()})`;
   } else {
-    txt.textContent = "Edge Ready · RVC Optional";
+    txt.textContent = t("status_edge_only");
   }
 }
 
@@ -146,7 +530,7 @@ function getActiveChar() {
 
 function renderAvatarHtml(char, cls) {
   if (char.avatar_url) {
-    return `<div class="${cls}" style="--char-accent:${char.accent_color || "#E5A23C"}"><img src="${char.avatar_url}" alt="${char.name}" /></div>`;
+    return `<div class="${cls}" style="--char-accent:${char.accent_color || "#E5A23C"}"><img src="${char.avatar_url}" alt="${escapeHtml(char.name)}" /></div>`;
   }
   const initial = (char.name || "?").trim().charAt(0).toUpperCase();
   return `<div class="${cls}" style="--char-accent:${char.accent_color || "#E5A23C"}">${initial}</div>`;
@@ -210,7 +594,6 @@ function syncActiveCharacterUI() {
 
   $("v2vCharName").textContent = char.name;
 
-  // Sync right-rail tuning sliders
   $("tuneBaseVoice").value = char.base_voice || "id-ID-GadisNeural";
   const speedNum = parseInt(String(char.rate || "+0%").replace("%", ""), 10) || 0;
   $("tuneSpeed").value = speedNum;
@@ -239,13 +622,13 @@ async function forgeVoice() {
   const char = getActiveChar();
   const text = $("scriptInput").value.trim();
   if (!text) {
-    toast("Tulis naskah terlebih dahulu.");
+    toast(t("toast_empty_script"));
     return;
   }
 
   const btn = $("btnForgeVoice");
   btn.disabled = true;
-  btn.querySelector(".btn-label").textContent = "Forging…";
+  btn.querySelector(".btn-label").textContent = t("btn_forging");
   $("noticeBanner").hidden = true;
 
   try {
@@ -273,15 +656,13 @@ async function forgeVoice() {
       $("noticeBanner").hidden = false;
     }
 
-    state.takes.unshift(res.take);
-    renderTakes();
     loadTakeIntoMonitor(res.take, res.srt_preview || "", true);
-    toast(`Take forged (${res.take.duration}s · ${res.take.engine_used})`);
+    toast(`${res.take.character_name} (${res.take.duration}s · ${res.take.engine_used})`);
   } catch (err) {
-    toast(`Forge failed: ${err.message}`);
+    toast(`Error: ${err.message}`);
   } finally {
     btn.disabled = false;
-    btn.querySelector(".btn-label").textContent = "Forge voice";
+    btn.querySelector(".btn-label").textContent = t("btn_forge");
   }
 }
 
@@ -318,9 +699,9 @@ function loadTakeIntoMonitor(take, srtText = "", autoPlay = false) {
   } else if (take.srt_url) {
     fetch(take.srt_url)
       .then((r) => (r.ok ? r.text() : ""))
-      .then((t) => {
-        state.currentSrt = t;
-        $("srtDrawer").textContent = t;
+      .then((txt) => {
+        state.currentSrt = txt;
+        $("srtDrawer").textContent = txt;
       })
       .catch(() => {});
   }
@@ -381,7 +762,6 @@ function startWaveformLoop() {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle console grid line
     ctx.strokeStyle = "#1c222d";
     ctx.beginPath();
     ctx.moveTo(0, h / 2);
@@ -405,7 +785,6 @@ function startWaveformLoop() {
       }
       state.rafId = requestAnimationFrame(draw);
     } else {
-      // Static resting bars when paused with a loaded take
       const barCount = 64;
       const barW = w / barCount;
       for (let i = 0; i < barCount; i++) {
@@ -417,50 +796,6 @@ function startWaveformLoop() {
     }
   };
   draw();
-}
-
-/* ---------------- Takes History ---------------- */
-function renderTakes() {
-  const list = $("takesList");
-  $("takesCount").textContent = String(state.takes.length);
-  list.innerHTML = "";
-
-  if (!state.takes.length) {
-    list.innerHTML = `<div class="muted small" style="padding:8px">No takes yet. Press Forge voice to create your first take.</div>`;
-    return;
-  }
-
-  for (const take of state.takes) {
-    const div = document.createElement("div");
-    div.className = "take-item";
-    div.innerHTML = `
-      <div class="take-top">
-        <span class="take-char">${escapeHtml(take.character_name)}</span>
-        <span class="mono">${take.duration}s</span>
-      </div>
-      <div class="take-text">${escapeHtml(take.text)}</div>
-      <div class="take-foot">
-        <span class="mono">${escapeHtml(take.engine_used)}</span>
-        <button class="take-del" title="Delete take">✕</button>
-      </div>
-    `;
-    div.addEventListener("click", (e) => {
-      if (e.target.classList.contains("take-del")) return;
-      switchTab("studio");
-      loadTakeIntoMonitor(take, "", true);
-    });
-    div.querySelector(".take-del").addEventListener("click", async (e) => {
-      e.stopPropagation();
-      try {
-        await api(`/api/takes/${take.id}`, { method: "DELETE" });
-        state.takes = state.takes.filter((t) => t.id !== take.id);
-        renderTakes();
-      } catch (err) {
-        toast(err.message);
-      }
-    });
-    list.appendChild(div);
-  }
 }
 
 /* ---------------- Multi-Character Dialog Scene ---------------- */
@@ -477,6 +812,7 @@ function seedDefaultDialog() {
 
 function renderDialogLines() {
   const container = $("dialogLines");
+  if (!container) return;
   container.innerHTML = "";
   const optionsHtml = state.characters
     .map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${(c.language || "id").toUpperCase()})</option>`)
@@ -487,12 +823,12 @@ function renderDialogLines() {
     row.className = "dialog-row";
     row.innerHTML = `
       <select class="dl-char">${optionsHtml}</select>
-      <textarea class="dl-text" placeholder="Dialogue line ${idx + 1}…">${escapeHtml(line.text)}</textarea>
+      <textarea class="dl-text" placeholder="${escapeHtml(t("line_placeholder"))} ${idx + 1}…">${escapeHtml(line.text)}</textarea>
       <div>
-        <label class="small muted">Pause (ms)</label>
+        <label class="small muted">${escapeHtml(t("pause_label"))}</label>
         <input type="number" class="dl-pause" min="0" max="5000" step="50" value="${line.pause_ms}" />
       </div>
-      <button class="btn-icon dl-remove" title="Remove line">✕</button>
+      <button class="btn-icon dl-remove" title="Remove">✕</button>
     `;
     const sel = row.querySelector(".dl-char");
     sel.value = line.character_id;
@@ -510,13 +846,13 @@ function renderDialogLines() {
 async function renderDialogScene() {
   const cleanLines = state.dialogLines.filter((l) => l.text.trim());
   if (!cleanLines.length) {
-    toast("Tambahkan minimal 1 baris dialog.");
+    toast(t("toast_empty_script"));
     return;
   }
   const btn = $("btnRenderScene");
   btn.disabled = true;
-  btn.textContent = "Rendering…";
-  $("dialogStatus").textContent = `Synthesizing ${cleanLines.length} lines…`;
+  btn.textContent = t("btn_rendering");
+  $("dialogStatus").textContent = `${cleanLines.length} lines…`;
   try {
     const res = await api("/api/dialog/render", {
       method: "POST",
@@ -528,20 +864,18 @@ async function renderDialogScene() {
         include_speaker_in_srt: $("dialogIncludeSpeaker").checked,
       }),
     });
-    state.takes.unshift(res.take);
-    renderTakes();
     switchTab("studio");
     loadTakeIntoMonitor(res.take, res.srt_preview || "", true);
     if (res.notice) {
       $("noticeBanner").textContent = res.notice;
       $("noticeBanner").hidden = false;
     }
-    toast(`Scene rendered (${res.take.duration}s + SRT)`);
+    toast(`${res.take.duration}s + SRT`);
   } catch (err) {
-    toast(`Render failed: ${err.message}`);
+    toast(`Error: ${err.message}`);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Render scene";
+    btn.textContent = t("btn_render_scene");
     $("dialogStatus").textContent = "";
   }
 }
@@ -551,7 +885,7 @@ async function toggleMicRecording() {
   const btn = $("btnRecordMic");
   if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
     state.mediaRecorder.stop();
-    btn.textContent = "Start recording";
+    btn.textContent = t("btn_start_rec");
     clearInterval(state.recordTimerId);
     return;
   }
@@ -562,23 +896,23 @@ async function toggleMicRecording() {
     const mr = new MediaRecorder(stream);
     mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     mr.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
+      stream.getTracks().forEach((tr) => tr.stop());
       state.recordedBlob = new Blob(chunks, { type: "audio/webm" });
       const preview = $("v2vPreviewAudio");
       preview.src = URL.createObjectURL(state.recordedBlob);
       preview.hidden = false;
-      toast("Mic clip captured. Click Convert to character voice.");
+      toast(t("toast_saved"));
     };
     mr.start();
     state.mediaRecorder = mr;
     state.recordStartMs = Date.now();
-    btn.textContent = "Stop recording";
+    btn.textContent = t("btn_stop_rec");
     state.recordTimerId = setInterval(() => {
       const sec = Math.floor((Date.now() - state.recordStartMs) / 1000);
       $("micTimer").textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
     }, 250);
   } catch (err) {
-    toast(`Mic access denied: ${err.message}`);
+    toast(`Mic error: ${err.message}`);
   }
 }
 
@@ -588,12 +922,12 @@ async function runVoiceToVoice() {
   const fileInput = $("v2vFileInput");
   const audioFile = fileInput.files[0] || (state.recordedBlob ? new File([state.recordedBlob], "mic_take.webm") : null);
   if (!audioFile) {
-    toast("Rekam mic atau pilih file audio dulu.");
+    toast(t("toast_empty_script"));
     return;
   }
   const btn = $("btnRunV2V");
   btn.disabled = true;
-  btn.textContent = "Converting…";
+  btn.textContent = t("btn_converting");
   try {
     const fd = new FormData();
     fd.append("character_id", char.id);
@@ -604,20 +938,18 @@ async function runVoiceToVoice() {
     fd.append("output_format", $("tuneFormat").value);
 
     const res = await api("/api/v2v", { method: "POST", body: fd });
-    state.takes.unshift(res.take);
-    renderTakes();
     switchTab("studio");
     loadTakeIntoMonitor(res.take, "", true);
     if (res.notice) {
       $("noticeBanner").textContent = res.notice;
       $("noticeBanner").hidden = false;
     }
-    toast(`Converted (${res.take.engine_used})`);
+    toast(`${res.take.character_name} (${res.take.engine_used})`);
   } catch (err) {
-    toast(`Conversion failed: ${err.message}`);
+    toast(`Error: ${err.message}`);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Convert to character voice";
+    btn.textContent = t("btn_run_v2v");
   }
 }
 
@@ -625,7 +957,7 @@ async function runVoiceToVoice() {
 function openCharacterModal(char = null) {
   $("charForm").reset();
   if (char) {
-    $("modalTitle").textContent = `Edit ${char.name}`;
+    $("modalTitle").textContent = `${t("modal_edit_char")}: ${char.name}`;
     $("editCharId").value = char.id;
     $("charName").value = char.name;
     $("charLang").value = char.language || "id";
@@ -634,7 +966,7 @@ function openCharacterModal(char = null) {
     $("charAccent").value = char.accent_color || "#E5A23C";
     $("btnDeleteChar").hidden = false;
   } else {
-    $("modalTitle").textContent = "New character";
+    $("modalTitle").textContent = t("modal_new_char");
     $("editCharId").value = "";
     $("charLang").value = "id";
     $("charBaseVoice").value = "id-ID-GadisNeural";
@@ -688,7 +1020,7 @@ async function saveCharacterForm(e) {
     syncActiveCharacterUI();
     renderDialogLines();
     $("charModal").hidden = true;
-    toast(`Saved character "${char.name}"`);
+    toast(`${t("toast_saved")} (${char.name})`);
   } catch (err) {
     toast(err.message);
   }
@@ -721,7 +1053,7 @@ async function saveTuningToCharacter() {
     state.characters = charsRes.characters;
     renderCharacterList();
     syncActiveCharacterUI();
-    toast(`Tuning saved to ${char.name}`);
+    toast(t("toast_saved"));
   } catch (err) {
     toast(err.message);
   }
@@ -745,17 +1077,17 @@ function applyPublicStatus(pub) {
 
   keyInput.value = pub.public_api_key || "";
   if (pub.running && pub.api_base_url) {
-    badge.textContent = "Public Live";
+    badge.textContent = t("badge_tunnel_live");
     badge.classList.add("is-rvc");
-    btn.textContent = "Stop Tunnel";
+    btn.textContent = t("btn_stop_tunnel");
     btn.classList.remove("btn-primary");
     btn.classList.add("btn-danger");
     urlInput.value = pub.api_base_url;
     copyUrlBtn.disabled = false;
   } else {
-    badge.textContent = pub.cloudflared_installed ? "Tunnel Offline" : "cloudflared Missing";
+    badge.textContent = t("badge_tunnel_off");
     badge.classList.remove("is-rvc");
-    btn.textContent = "Start Public Tunnel";
+    btn.textContent = t("btn_start_tunnel");
     btn.classList.remove("btn-danger");
     btn.classList.add("btn-primary");
     urlInput.value = "";
@@ -789,13 +1121,13 @@ async function togglePublicTunnel() {
   const btn = $("btnToggleTunnel");
   const isRunning = Boolean(state.publicStatus?.running);
   btn.disabled = true;
-  btn.textContent = isRunning ? "Stopping…" : "Starting tunnel…";
+  btn.textContent = isRunning ? t("btn_stopping_tunnel") : t("btn_starting_tunnel");
   try {
     const res = await api(isRunning ? "/api/public/tunnel/stop" : "/api/public/tunnel/start", {
       method: "POST",
     });
     applyPublicStatus(res);
-    toast(isRunning ? "Public tunnel stopped." : `Public API live: ${res.api_base_url}`);
+    toast(isRunning ? t("badge_tunnel_off") : `OK: ${res.api_base_url}`);
   } catch (err) {
     toast(`Tunnel error: ${err.message}`);
     applyPublicStatus(state.publicStatus);
@@ -809,7 +1141,7 @@ async function rotatePublicApiKey() {
     const res = await api("/api/public/rotate-key", { method: "POST" });
     state.publicStatus.public_api_key = res.public_api_key;
     applyPublicStatus(state.publicStatus);
-    toast("New secret API key generated.");
+    toast(t("toast_saved"));
   } catch (err) {
     toast(err.message);
   }
@@ -827,7 +1159,7 @@ async function saveSettings() {
       }),
     });
     updateRuntimeBadge(res.rvc);
-    $("settingsFeedback").textContent = "Saved";
+    $("settingsFeedback").textContent = t("toast_saved");
     setTimeout(() => ($("settingsFeedback").textContent = ""), 2200);
   } catch (err) {
     toast(err.message);
@@ -860,6 +1192,12 @@ function escapeHtml(str) {
 }
 
 function bindEvents() {
+  $("uiLangSwitch").addEventListener("click", (e) => {
+    const btn = e.target.closest(".lang-btn");
+    if (!btn) return;
+    applyLanguage(btn.dataset.uiLang, true);
+  });
+
   document.querySelectorAll(".tab-btn").forEach((btn) =>
     btn.addEventListener("click", () => switchTab(btn.dataset.tab))
   );
@@ -892,7 +1230,6 @@ function bindEvents() {
   });
   $("btnForgeVoice").addEventListener("click", forgeVoice);
 
-  // Audio monitor controls
   const audio = $("masterAudio");
   $("btnPlayPause").addEventListener("click", () => {
     ensureAudioVisualizer();
@@ -932,7 +1269,6 @@ function bindEvents() {
     }
   });
 
-  // Tuning sliders live readout
   $("tuneSpeed").addEventListener("input", (e) => {
     const v = Number(e.target.value);
     $("valSpeed").textContent = `${v >= 0 ? "+" : ""}${v}%`;
@@ -953,7 +1289,6 @@ function bindEvents() {
   });
   $("btnSaveTuning").addEventListener("click", saveTuningToCharacter);
 
-  // Character modal & ZIP import
   $("btnNewChar").addEventListener("click", () => openCharacterModal(null));
   $("btnEditActiveChar").addEventListener("click", () => openCharacterModal(getActiveChar()));
   $("btnCloseModal").addEventListener("click", () => ($("charModal").hidden = true));
@@ -970,7 +1305,7 @@ function bindEvents() {
       renderCharacterList();
       syncActiveCharacterUI();
       $("charModal").hidden = true;
-      toast("Character deleted.");
+      toast(t("toast_saved"));
     } catch (err) {
       toast(err.message);
     }
@@ -989,15 +1324,14 @@ function bindEvents() {
       state.activeCharId = res.character.id;
       renderCharacterList();
       syncActiveCharacterUI();
-      toast(`Imported "${res.character.name}" from ZIP!`);
+      toast(`${t("toast_saved")} (${res.character.name})`);
     } catch (err) {
-      toast(`Import failed: ${err.message}`);
+      toast(`Import error: ${err.message}`);
     } finally {
       e.target.value = "";
     }
   });
 
-  // Dialog scene
   $("btnAddDialogLine").addEventListener("click", () => {
     const fallbackId = state.characters[0]?.id || "sora-id";
     state.dialogLines.push({ character_id: fallbackId, text: "", pause_ms: 350 });
@@ -1005,24 +1339,22 @@ function bindEvents() {
   });
   $("btnRenderScene").addEventListener("click", renderDialogScene);
 
-  // Voice-to-Voice
   $("btnRecordMic").addEventListener("click", toggleMicRecording);
   $("btnRunV2V").addEventListener("click", runVoiceToVoice);
 
-  // Settings, Public Tunnel & API copy
   $("btnSaveSettings").addEventListener("click", saveSettings);
   $("btnToggleTunnel").addEventListener("click", togglePublicTunnel);
   $("btnRotateApiKey").addEventListener("click", rotatePublicApiKey);
   $("btnCopyPublicUrl").addEventListener("click", () => {
     const val = $("publicBaseUrl").value;
-    if (val) navigator.clipboard.writeText(val).then(() => toast("Public Base URL copied!"));
+    if (val) navigator.clipboard.writeText(val).then(() => toast(t("toast_copied")));
   });
   $("btnCopyApiKey").addEventListener("click", () => {
     const val = $("publicApiKey").value;
-    if (val) navigator.clipboard.writeText(val).then(() => toast("Secret API key copied!"));
+    if (val) navigator.clipboard.writeText(val).then(() => toast(t("toast_copied")));
   });
   $("btnCopyApi").addEventListener("click", () => {
-    navigator.clipboard.writeText($("apiSnippet").textContent).then(() => toast("Python snippet copied!"));
+    navigator.clipboard.writeText($("apiSnippet").textContent).then(() => toast(t("toast_copied")));
   });
 }
 

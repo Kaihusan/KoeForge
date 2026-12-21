@@ -162,6 +162,43 @@ code {
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ui-lang-switch {
+  display: inline-flex;
+  background: var(--bg-console);
+  border: 1px solid var(--border-line);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lang-btn:hover {
+  color: var(--ink-primary);
+}
+
+.lang-btn.is-active {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+}
+
 .runtime-status {
   display: flex;
   align-items: center;
@@ -833,10 +870,26 @@ code {
   color: var(--accent-jade);
 }
 
-/* Right Rail Tuning & Takes */
+.guide-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.field-tip {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+/* Right Rail Tuning */
 .tuning-section {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-line);
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 18px;
 }
 
 .control-group {

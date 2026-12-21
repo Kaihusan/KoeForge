@@ -25,11 +25,26 @@ def _is_port_in_use(host: str, port: int) -> bool:
 
 def _is_koeforge_running(host: str, port: int) -> bool:
     try:
-        with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=1.0) as resp:
+        with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=1.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("status") == "ok" and "rvc" in data
     except Exception:
         return False
+
+
+def _trigger_existing_tunnel(host: str, port: int) -> dict | None:
+    try:
+        req = urllib.request.Request(
+            f"http://{host}:{port}/api/public/tunnel/start",
+            data=b"{}",
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=25.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        print(f"  [Public Tunnel] Could not trigger running server: {exc}")
+        return None
 
 
 def _pick_free_port(host: str, start_port: int, max_tries: int = 20) -> int:
@@ -38,6 +53,14 @@ def _pick_free_port(host: str, start_port: int, max_tries: int = 20) -> int:
         if not _is_port_in_use(host, candidate):
             return candidate
     raise RuntimeError(f"No free port found near {start_port}.")
+
+
+def _print_public_banner(api_base_url: str, api_key: str) -> None:
+    print("\n  ============================================================")
+    print("  [PUBLIC API ACTIVE — Only /v1/* endpoints are exposed]")
+    print(f"  Public Base URL : {api_base_url}")
+    print(f"  Secret API Key  : {api_key}")
+    print("  ============================================================\n")
 
 
 def main() -> None:
@@ -56,7 +79,12 @@ def main() -> None:
             url = f"http://{args.host}:{port}"
             print(f"\n  KoeForge Studio is already running at {url}")
             if args.public:
-                print("  Tip: Open the 'Colab & API' tab in the Studio UI to start/copy the Public Tunnel.")
+                print("  Starting Public API Tunnel on the running KoeForge instance...")
+                res = _trigger_existing_tunnel(args.host, port)
+                if res and res.get("api_base_url"):
+                    _print_public_banner(res["api_base_url"], res.get("public_api_key", ""))
+                else:
+                    print("  Tip: Restart START-KOEFORGE.bat or open the 'Guide & API' tab to start the tunnel.")
             if not args.no_browser:
                 webbrowser.open(url)
             return
@@ -73,11 +101,7 @@ def main() -> None:
             try:
                 settings = load_settings()
                 st = tunnel_manager.start(port=port)
-                print("\n  ============================================================")
-                print("  [PUBLIC API ACTIVE — Only /v1/* endpoints are exposed]")
-                print(f"  Public Base URL : {st['api_base_url']}")
-                print(f"  Secret API Key  : {settings['public_api_key']}")
-                print("  ============================================================\n")
+                _print_public_banner(st["api_base_url"], settings["public_api_key"])
             except Exception as exc:
                 print(f"\n  [Public Tunnel Error] {exc}\n")
 
