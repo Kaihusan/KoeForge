@@ -290,8 +290,8 @@ async def api_update_character(char_id: str, payload: CharacterPayload) -> dict[
     if not existing:
         raise HTTPException(status_code=404, detail="Character not found.")
     data = payload.model_dump(exclude_none=True)
-    if existing.get("has_rvc_model") and "engine" not in data:
-        data["engine"] = "rvc"
+    if "engine" not in data:
+        data["engine"] = existing.get("engine") or ("rvc" if existing.get("has_rvc_model") else "edge")
     char = upsert_character(data, char_id=char_id)
     return {"character": char}
 

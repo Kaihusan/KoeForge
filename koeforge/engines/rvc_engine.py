@@ -323,7 +323,7 @@ async def apply_character_rvc_if_available(
     idx_str = character.get("index_path") or ""
     idx = Path(idx_str) if idx_str else None
 
-    if mode == "off" or not pth or not pth.exists():
+    if mode == "off" or (force_engine is None and character.get("engine") == "edge") or not pth or not pth.exists():
         decode_to_wav(base_audio_path, output_wav_path, sample_rate=40000, mono=True)
         return output_wav_path, "edge-tts", None
 

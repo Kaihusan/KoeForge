@@ -651,6 +651,7 @@ function syncActiveCharacterUI() {
   const prot = Number(char.protect ?? 0.33);
   $("tuneProtect").value = prot;
   $("valProtect").textContent = prot.toFixed(2);
+  $("tuneEngine").value = char.engine === "edge" ? "edge" : "auto";
   updatePipelineIndicator();
   refreshApiSnippet();
 }
@@ -1110,6 +1111,7 @@ async function saveTuningToCharacter() {
   if (!char) return;
   const speedVal = Number($("tuneSpeed").value);
   const edgePitchVal = Number($("tuneEdgePitch").value);
+  const selectedEngine = $("tuneEngine").value === "edge" ? "edge" : (char.has_rvc_model ? "rvc" : "edge");
   try {
     await api(`/api/characters/${char.id}`, {
       method: "PUT",
@@ -1120,7 +1122,7 @@ async function saveTuningToCharacter() {
         language: char.language,
         base_voice: $("tuneBaseVoice").value,
         accent_color: char.accent_color,
-        engine: char.engine,
+        engine: selectedEngine,
         rate: `${speedVal >= 0 ? "+" : ""}${speedVal}%`,
         edge_pitch: `${edgePitchVal >= 0 ? "+" : ""}${edgePitchVal}Hz`,
         rvc_pitch: Number($("tuneRvcPitch").value),
