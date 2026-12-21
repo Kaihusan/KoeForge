@@ -235,12 +235,41 @@
             </div>
           </div>
 
+          <div class="info-block public-block">
+            <div class="api-head">
+              <div class="public-title-row">
+                <h3>3. Public API Access (Luar PC / HP / Cloud Bot)</h3>
+                <span class="badge" id="publicTunnelBadge">Tunnel Offline</span>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnToggleTunnel">Start Public Tunnel</button>
+            </div>
+            <p class="muted small">Buka endpoint <code>/v1/*</code> ke internet lewat Cloudflare Quick Tunnel gratis. Studio UI, setting, dan upload <code>.pth</code> tetap terkunci khusus <code>localhost</code> (403 dari luar).</p>
+
+            <div class="form-grid-2 public-fields">
+              <div class="form-row">
+                <label for="publicBaseUrl">Public Base URL (OpenAI-Compatible)</label>
+                <div class="input-copy-row">
+                  <input type="text" id="publicBaseUrl" class="mono" readonly placeholder="Klik Start Public Tunnel untuk dapat URL..." />
+                  <button class="btn btn-subtle btn-sm" id="btnCopyPublicUrl" disabled>Copy</button>
+                </div>
+              </div>
+              <div class="form-row">
+                <label for="publicApiKey">Secret API Key (Wajib untuk akses luar)</label>
+                <div class="input-copy-row">
+                  <input type="text" id="publicApiKey" class="mono" readonly />
+                  <button class="btn btn-subtle btn-sm" id="btnCopyApiKey">Copy</button>
+                  <button class="btn btn-subtle btn-sm" id="btnRotateApiKey" title="Buat API key baru">Rotate</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="info-block api-block">
             <div class="api-head">
-              <h3>3. OpenAI-Compatible Local TTS API</h3>
+              <h3>4. OpenAI-Compatible TTS API Snippet</h3>
               <button class="btn btn-subtle btn-sm" id="btnCopyApi">Copy Python snippet</button>
             </div>
-            <p class="muted">Cocok untuk menyambungkan KoeForge ke AI agent, Discord bot, VTuber, atau script Remotion/video tanpa mengubah kode SDK OpenAI.</p>
+            <p class="muted">Otomatis menyesuaikan URL &amp; API Key (Lokal atau Public Tunnel aktif) serta karakter yang sedang kamu pilih.</p>
             <pre class="code-box mono" id="apiSnippet">from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:7860/v1", api_key="local")

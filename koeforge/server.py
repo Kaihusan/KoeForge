@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import secrets
 import shutil
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -20,9 +22,11 @@ from .config import (
     OUTPUTS_DIR,
     WEB_DIR,
     ensure_directories,
+    generate_api_key,
     load_settings,
     save_settings,
 )
+from .tunnel import tunnel_manager
 from .engines.edge_engine import list_edge_voices, normalize_pitch, normalize_rate, synthesize_edge_tts
 from .engines.rvc_engine import apply_character_rvc_if_available, get_rvc_runtime_status
 from .engines.studio_mixer import (
@@ -59,6 +63,62 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _is_external_request(request: Request) -> bool:
+    """Detect requests arriving via Cloudflare Tunnel / reverse proxy / non-localhost host."""
+    headers = request.headers
+    if headers.get("cf-connecting-ip") or headers.get("x-forwarded-for") or headers.get("x-forwarded-host"):
+        return True
+    host = (headers.get("host") or "").lower().split(":")[0]
+    if host and host not in ("127.0.0.1", "localhost", "::1", "[::1]", "testserver"):
+        return True
+    return False
+
+
+def _extract_api_key(request: Request) -> str:
+    auth = (request.headers.get("authorization") or "").strip()
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return (request.headers.get("x-api-key") or "").strip()
+
+
+@app.middleware("http")
+async def public_api_security_guard(request: Request, call_next):
+    """
+    Security boundary for public/tunneled access:
+    - External requests can ONLY hit /v1/* and /api/health (Studio UI, settings, and .pth uploads stay localhost-only).
+    - External /v1/* requests MUST present the secret KoeForge API key (Bearer or X-API-Key).
+    """
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
+    path = request.url.path
+    external = _is_external_request(request)
+    settings = load_settings()
+
+    if external and settings.get("public_only_v1", True):
+        if not (path.startswith("/v1/") or path == "/api/health"):
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "External access is restricted to /v1/* TTS API endpoints."},
+            )
+
+    if path.startswith("/v1/") and (external or settings.get("require_api_key_local", False)):
+        expected_key = (settings.get("public_api_key") or "").strip()
+        provided_key = _extract_api_key(request)
+        if not expected_key or not provided_key or not secrets.compare_digest(provided_key, expected_key):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Invalid or missing API key. Pass Authorization: Bearer <your_koeforge_key>."},
+            )
+
+    return await call_next(request)
+
+
+@app.on_event("shutdown")
+async def _shutdown_tunnel() -> None:
+    tunnel_manager.stop()
 
 
 # ---------------------------------------------------------------------------
@@ -125,10 +185,12 @@ class SettingsPayload(BaseModel):
     remote_worker_url: str | None = None
     remote_worker_token: str | None = None
     contentvec_model: str | None = None
+    public_only_v1: bool | None = None
+    require_api_key_local: bool | None = None
 
 
 # ---------------------------------------------------------------------------
-# Health & Settings
+# Health, Settings & Public API Tunnel
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
@@ -139,6 +201,48 @@ async def health() -> dict[str, Any]:
         "characters_count": len(list_characters()),
         "takes_count": len(list_takes()),
     }
+
+
+@app.get("/api/public/status")
+async def api_public_status() -> dict[str, Any]:
+    settings = load_settings()
+    st = tunnel_manager.status()
+    return {
+        **st,
+        "public_api_key": settings.get("public_api_key", ""),
+        "public_only_v1": bool(settings.get("public_only_v1", True)),
+        "require_api_key_local": bool(settings.get("require_api_key_local", False)),
+    }
+
+
+@app.post("/api/public/rotate-key")
+async def api_public_rotate_key() -> dict[str, Any]:
+    settings = load_settings()
+    settings["public_api_key"] = generate_api_key()
+    saved = save_settings(settings)
+    return {"public_api_key": saved["public_api_key"]}
+
+
+@app.post("/api/public/tunnel/start")
+async def api_public_tunnel_start(request: Request) -> dict[str, Any]:
+    settings = load_settings()
+    if not settings.get("public_api_key"):
+        settings["public_api_key"] = generate_api_key()
+        save_settings(settings)
+
+    port = int(os.environ.get("KOEFORGE_PORT") or request.url.port or 7860)
+    try:
+        st = tunnel_manager.start(port=port)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return {**st, "public_api_key": settings["public_api_key"]}
+
+
+@app.post("/api/public/tunnel/stop")
+async def api_public_tunnel_stop() -> dict[str, Any]:
+    settings = load_settings()
+    st = tunnel_manager.stop()
+    return {**st, "public_api_key": settings.get("public_api_key", "")}
 
 
 @app.get("/api/settings")

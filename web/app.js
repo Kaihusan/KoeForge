@@ -12,6 +12,12 @@ const state = {
   recordedBlob: null,
   recordTimerId: null,
   recordStartMs: 0,
+  publicStatus: {
+    running: false,
+    api_base_url: "",
+    public_api_key: "",
+    cloudflared_installed: false,
+  },
   audioCtx: null,
   analyser: null,
   sourceNode: null,
@@ -54,12 +60,13 @@ async function api(path, options = {}) {
 async function init() {
   bindEvents();
   try {
-    const [health, charsRes, voicesRes, takesRes, settingsRes] = await Promise.all([
+    const [health, charsRes, voicesRes, takesRes, settingsRes, publicRes] = await Promise.all([
       api("/api/health"),
       api("/api/characters"),
       api("/api/voices/edge"),
       api("/api/takes"),
       api("/api/settings"),
+      api("/api/public/status"),
     ]);
 
     $("appVersion").textContent = `v${health.version}`;
@@ -83,6 +90,7 @@ async function init() {
     }
 
     applySettingsToForm(settingsRes.settings);
+    applyPublicStatus(publicRes);
     seedDefaultDialog();
     updateCharCounter();
     drawIdleWaveform();
@@ -223,6 +231,7 @@ function syncActiveCharacterUI() {
   const prot = Number(char.protect ?? 0.33);
   $("tuneProtect").value = prot;
   $("valProtect").textContent = prot.toFixed(2);
+  refreshApiSnippet();
 }
 
 /* ---------------- Synthesis (Single VO) ---------------- */
@@ -725,6 +734,87 @@ function applySettingsToForm(s) {
   $("settingWorkerToken").value = s.remote_worker_token || "";
 }
 
+function applyPublicStatus(pub) {
+  if (!pub) return;
+  state.publicStatus = pub;
+  const badge = $("publicTunnelBadge");
+  const btn = $("btnToggleTunnel");
+  const urlInput = $("publicBaseUrl");
+  const copyUrlBtn = $("btnCopyPublicUrl");
+  const keyInput = $("publicApiKey");
+
+  keyInput.value = pub.public_api_key || "";
+  if (pub.running && pub.api_base_url) {
+    badge.textContent = "Public Live";
+    badge.classList.add("is-rvc");
+    btn.textContent = "Stop Tunnel";
+    btn.classList.remove("btn-primary");
+    btn.classList.add("btn-danger");
+    urlInput.value = pub.api_base_url;
+    copyUrlBtn.disabled = false;
+  } else {
+    badge.textContent = pub.cloudflared_installed ? "Tunnel Offline" : "cloudflared Missing";
+    badge.classList.remove("is-rvc");
+    btn.textContent = "Start Public Tunnel";
+    btn.classList.remove("btn-danger");
+    btn.classList.add("btn-primary");
+    urlInput.value = "";
+    copyUrlBtn.disabled = true;
+  }
+  refreshApiSnippet();
+}
+
+function refreshApiSnippet() {
+  const snippetEl = $("apiSnippet");
+  if (!snippetEl) return;
+  const char = getActiveChar();
+  const voiceId = char ? char.id : "sora-id";
+  const isPublic = Boolean(state.publicStatus?.running && state.publicStatus?.api_base_url);
+  const baseUrl = isPublic ? state.publicStatus.api_base_url : `${window.location.origin}/v1`;
+  const apiKey = isPublic ? state.publicStatus.public_api_key || "YOUR_KOEFORGE_KEY" : "local";
+
+  snippetEl.textContent = `from openai import OpenAI
+
+client = OpenAI(base_url="${baseUrl}", api_key="${apiKey}")
+response = client.audio.speech.create(
+    model="koeforge-v1",
+    voice="${voiceId}",
+    input="Halo! Ini suara karakter AI gratis dari KoeForge.",
+    response_format="wav",
+)
+response.stream_to_file("vo_output.wav")`;
+}
+
+async function togglePublicTunnel() {
+  const btn = $("btnToggleTunnel");
+  const isRunning = Boolean(state.publicStatus?.running);
+  btn.disabled = true;
+  btn.textContent = isRunning ? "Stopping…" : "Starting tunnel…";
+  try {
+    const res = await api(isRunning ? "/api/public/tunnel/stop" : "/api/public/tunnel/start", {
+      method: "POST",
+    });
+    applyPublicStatus(res);
+    toast(isRunning ? "Public tunnel stopped." : `Public API live: ${res.api_base_url}`);
+  } catch (err) {
+    toast(`Tunnel error: ${err.message}`);
+    applyPublicStatus(state.publicStatus);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function rotatePublicApiKey() {
+  try {
+    const res = await api("/api/public/rotate-key", { method: "POST" });
+    state.publicStatus.public_api_key = res.public_api_key;
+    applyPublicStatus(state.publicStatus);
+    toast("New secret API key generated.");
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
 async function saveSettings() {
   try {
     const res = await api("/api/settings", {
@@ -919,8 +1009,18 @@ function bindEvents() {
   $("btnRecordMic").addEventListener("click", toggleMicRecording);
   $("btnRunV2V").addEventListener("click", runVoiceToVoice);
 
-  // Settings & API copy
+  // Settings, Public Tunnel & API copy
   $("btnSaveSettings").addEventListener("click", saveSettings);
+  $("btnToggleTunnel").addEventListener("click", togglePublicTunnel);
+  $("btnRotateApiKey").addEventListener("click", rotatePublicApiKey);
+  $("btnCopyPublicUrl").addEventListener("click", () => {
+    const val = $("publicBaseUrl").value;
+    if (val) navigator.clipboard.writeText(val).then(() => toast("Public Base URL copied!"));
+  });
+  $("btnCopyApiKey").addEventListener("click", () => {
+    const val = $("publicApiKey").value;
+    if (val) navigator.clipboard.writeText(val).then(() => toast("Secret API key copied!"));
+  });
   $("btnCopyApi").addEventListener("click", () => {
     navigator.clipboard.writeText($("apiSnippet").textContent).then(() => toast("Python snippet copied!"));
   });

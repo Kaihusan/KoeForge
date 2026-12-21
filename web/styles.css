@@ -787,7 +787,34 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.public-block {
+  margin-bottom: 14px;
+}
+
+.public-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.public-fields {
+  margin-top: 10px;
+}
+
+.input-copy-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.input-copy-row input {
+  flex: 1;
+  min-width: 0;
 }
 
 .code-box {

@@ -131,13 +131,23 @@ response = client.audio.speech.create(
 response.stream_to_file("vo_output.wav")
 ```
 
-### cURL Test
+### cURL Test (Local)
 ```bash
 curl -X POST http://127.0.0.1:7860/v1/audio/speech \
   -H "Content-Type: application/json" \
   -d '{"model":"koeforge-v1","voice":"sora-id","input":"Halo dari KoeForge!","response_format":"mp3"}' \
   --output test.mp3
 ```
+
+### Public API Access (From Phone, Cloud Bot, or External Server)
+Need to call your KoeForge character voice from **outside your PC**?
+1. Open the **`Colab & API`** tab in KoeForge Studio and click **`Start Public Tunnel`** *(or double-click **`START-PUBLIC-API.bat`**)*.
+2. Copy the generated **`Public Base URL`** (`https://xxxx.trycloudflare.com/v1`) and your **`Secret API Key`** (`kf_...`).
+3. Pass the key in `Authorization: Bearer kf_...` (or `api_key="kf_..."` in the OpenAI SDK).
+
+**Built-in Public Security Guard:**
+- External requests are **strictly restricted to `/v1/*` and `/api/health`** — the Studio UI (`/`), settings, and `.pth` upload endpoints automatically return **`403 Forbidden`** from outside `localhost`.
+- External `/v1/*` requests **require** your secret `kf_...` API Key (`401 Unauthorized` without it). You can rotate the key anytime with one click (`Rotate`).
 
 ---
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ CHARACTERS_DIR = DATA_DIR / "characters"
 OUTPUTS_DIR = DATA_DIR / "outputs"
 MODELS_DIR = DATA_DIR / "models"
 CACHE_DIR = ROOT_DIR / ".cache"
+BIN_DIR = CACHE_DIR / "bin"
 HF_CACHE_DIR = CACHE_DIR / "hf"
 TORCH_CACHE_DIR = CACHE_DIR / "torch"
 
@@ -29,7 +31,15 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "remote_worker_token": "",
     "contentvec_model": "lengyue233/content-vec-best",
     "max_takes_history": 40,
+    "public_api_key": "",
+    "public_only_v1": True,
+    "require_api_key_local": False,
 }
+
+
+def generate_api_key() -> str:
+    """Create a cryptographically strong KoeForge API key."""
+    return f"kf_{secrets.token_urlsafe(24)}"
 
 
 def ensure_directories() -> None:
@@ -40,6 +50,7 @@ def ensure_directories() -> None:
         OUTPUTS_DIR,
         MODELS_DIR,
         CACHE_DIR,
+        BIN_DIR,
         HF_CACHE_DIR,
         TORCH_CACHE_DIR,
     ):
@@ -54,16 +65,23 @@ def ensure_directories() -> None:
 def load_settings() -> dict[str, Any]:
     ensure_directories()
     if not SETTINGS_FILE.exists():
-        save_settings(DEFAULT_SETTINGS)
-        return dict(DEFAULT_SETTINGS)
+        initial = dict(DEFAULT_SETTINGS)
+        initial["public_api_key"] = generate_api_key()
+        save_settings(initial)
+        return initial
     try:
         loaded = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
         merged = dict(DEFAULT_SETTINGS)
         if isinstance(loaded, dict):
             merged.update(loaded)
+        if not merged.get("public_api_key"):
+            merged["public_api_key"] = generate_api_key()
+            save_settings(merged)
         return merged
     except Exception:
-        return dict(DEFAULT_SETTINGS)
+        fallback = dict(DEFAULT_SETTINGS)
+        fallback["public_api_key"] = generate_api_key()
+        return fallback
 
 
 def save_settings(new_settings: dict[str, Any]) -> dict[str, Any]:
