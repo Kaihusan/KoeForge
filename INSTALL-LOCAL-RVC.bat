@@ -29,6 +29,13 @@ if "%CHOICE%"=="2" (
 )
 
 .venv\Scripts\pip.exe install --no-cache-dir -r requirements-rvc.txt
+if errorlevel 1 (
+    echo [ERROR] Failed installing Local RVC requirements.
+    pause
+    exit /b 1
+)
+echo [KoeForge] Installing optional faiss-cpu (.index support, skipped automatically if unavailable for your Python version)...
+.venv\Scripts\pip.exe install --no-cache-dir faiss-cpu 2>nul || echo [Info] faiss-cpu not available for this Python version; Local RVC still works fully using .pth models.
 echo.
 echo [Done] Local RVC engine installed! Restart START-KOEFORGE.bat to use .pth character models offline.
 pause

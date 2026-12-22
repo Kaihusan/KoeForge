@@ -1305,10 +1305,6 @@ function bindEvents() {
       forgeVoice();
     }
   });
-  $("btnClearScript").addEventListener("click", () => {
-    $("scriptInput").value = "";
-    updateCharCounter();
-  });
   $("btnForgeVoice").addEventListener("click", forgeVoice);
 
   const audio = $("masterAudio");

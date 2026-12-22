@@ -546,7 +546,8 @@ code {
   background: rgba(0, 0, 0, 0.16);
 }
 
-.char-counter {
+.char-counter,
+.composer-shortcut {
   color: var(--ink-muted);
 }
 
@@ -954,6 +955,18 @@ code {
 
 .monitor-meta.is-rvc-meta {
   color: var(--accent-jade);
+}
+
+.tuning-action-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  padding: 6px 14px 4px;
+}
+
+.tuning-action-row .btn-forge {
+  width: 100%;
+  padding: 9px 14px;
 }
 
 /* Right Rail Tuning */
