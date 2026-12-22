@@ -29,7 +29,11 @@ from .config import (
 )
 from .tunnel import tunnel_manager
 from .engines.edge_engine import list_edge_voices, normalize_pitch, normalize_rate, synthesize_edge_tts
-from .engines.rvc_engine import apply_character_rvc_if_available, get_rvc_runtime_status
+from .engines.rvc_engine import (
+    apply_character_rvc_if_available,
+    get_rvc_runtime_status,
+    unload_local_rvc_models,
+)
 from .engines.studio_mixer import (
     build_srt_from_cues,
     build_srt_from_dialog,
@@ -189,6 +193,7 @@ class SettingsPayload(BaseModel):
     public_only_v1: bool | None = None
     require_api_key_local: bool | None = None
     ui_language: str | None = None
+    rvc_idle_unload_seconds: int | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -245,6 +250,13 @@ async def api_public_tunnel_stop() -> dict[str, Any]:
     settings = load_settings()
     st = await asyncio.to_thread(tunnel_manager.stop)
     return {**st, "public_api_key": settings.get("public_api_key", "")}
+
+
+@app.post("/api/rvc/unload")
+async def api_rvc_unload() -> dict[str, Any]:
+    """Manually free cached local RVC / ContentVec / FCPE models from RAM."""
+    res = unload_local_rvc_models()
+    return {**res, "rvc": get_rvc_runtime_status()}
 
 
 @app.get("/api/settings")

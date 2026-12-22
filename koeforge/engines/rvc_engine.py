@@ -1,9 +1,11 @@
-"""RVC character voice conversion engine: Local CPU/CUDA + Remote Colab GPU Worker."""
+"""RVC character voice conversion engine: Local CPU/CUDA (FCPE/YIN) + Remote Colab GPU Worker."""
 
 from __future__ import annotations
 
+import gc
 import importlib.util
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +17,11 @@ from ..config import CACHE_DIR, ensure_directories, load_settings
 from .rvc_arch import build_rvc_synthesizer, estimate_f0_yin
 from .studio_mixer import decode_to_wav
 
-_HUBERT_CACHE: dict[str, Any] = {"model": None, "name": None}
+_CACHE_LOCK = threading.Lock()
+_HUBERT_CACHE: dict[str, Any] = {"model": None, "name": None, "device": None}
+_FCPE_CACHE: dict[str, Any] = {"model": None, "device": None}
 _MODEL_CACHE: dict[str, tuple[Any, int, str, bool]] = {}
+_IDLE_TIMER: threading.Timer | None = None
 _REMOTE_CACHE_FILE = CACHE_DIR / "remote_worker_models.json"
 
 
@@ -39,12 +44,59 @@ def _save_remote_upload_cache(cache: dict[str, list[float]]) -> None:
         pass
 
 
+def unload_local_rvc_models() -> dict[str, Any]:
+    """Release cached local RVC, ContentVec, and FCPE weights from RAM/VRAM."""
+    global _IDLE_TIMER
+    with _CACHE_LOCK:
+        if _IDLE_TIMER is not None:
+            _IDLE_TIMER.cancel()
+            _IDLE_TIMER = None
+        cleared = len(_MODEL_CACHE) + (1 if _HUBERT_CACHE["model"] is not None else 0) + (
+            1 if _FCPE_CACHE["model"] is not None else 0
+        )
+        _MODEL_CACHE.clear()
+        _HUBERT_CACHE["model"] = None
+        _HUBERT_CACHE["name"] = None
+        _HUBERT_CACHE["device"] = None
+        _FCPE_CACHE["model"] = None
+        _FCPE_CACHE["device"] = None
+
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+    return {"unloaded_items": cleared}
+
+
+def _schedule_idle_unload() -> None:
+    """Reset the idle timer that frees local RVC RAM after N seconds of inactivity."""
+    global _IDLE_TIMER
+    try:
+        idle_sec = int(load_settings().get("rvc_idle_unload_seconds", 180))
+    except Exception:
+        idle_sec = 180
+    if idle_sec <= 0:
+        return
+    with _CACHE_LOCK:
+        if _IDLE_TIMER is not None:
+            _IDLE_TIMER.cancel()
+        timer = threading.Timer(float(idle_sec), unload_local_rvc_models)
+        timer.daemon = True
+        timer.start()
+        _IDLE_TIMER = timer
+
+
 def get_rvc_runtime_status() -> dict[str, Any]:
-    """Check whether local PyTorch/Transformers RVC or remote Colab worker is ready."""
+    """Check whether local PyTorch/Transformers/FCPE RVC or remote Colab worker is ready."""
     settings = load_settings()
     has_torch = importlib.util.find_spec("torch") is not None
     has_transformers = importlib.util.find_spec("transformers") is not None
     has_faiss = importlib.util.find_spec("faiss") is not None
+    has_fcpe = importlib.util.find_spec("torchfcpe") is not None
     cuda_available = False
     device = "cpu"
 
@@ -63,19 +115,28 @@ def get_rvc_runtime_status() -> dict[str, Any]:
         "has_torch": has_torch,
         "has_transformers": has_transformers,
         "has_faiss": has_faiss,
+        "has_fcpe": has_fcpe,
+        "pitch_engine": "fcpe" if has_fcpe else "yin",
         "cuda_available": cuda_available,
         "device": device,
         "remote_configured": bool(remote_url),
         "remote_worker_url": remote_url,
         "rvc_mode": settings.get("rvc_mode", "auto"),
+        "idle_unload_seconds": int(settings.get("rvc_idle_unload_seconds", 180)),
+        "models_loaded_in_ram": len(_MODEL_CACHE) + (1 if _HUBERT_CACHE["model"] is not None else 0),
     }
 
 
 def _load_contentvec(model_name: str, device: str):
     """Load ContentVec/HuBERT via HuggingFace transformers (zero fairseq dependency)."""
     ensure_directories()
-    if _HUBERT_CACHE["model"] is not None and _HUBERT_CACHE["name"] == model_name:
-        return _HUBERT_CACHE["model"]
+    with _CACHE_LOCK:
+        if (
+            _HUBERT_CACHE["model"] is not None
+            and _HUBERT_CACHE["name"] == model_name
+            and _HUBERT_CACHE["device"] == device
+        ):
+            return _HUBERT_CACHE["model"]
 
     from transformers import HubertModel
 
@@ -84,26 +145,80 @@ def _load_contentvec(model_name: str, device: str):
     except Exception:
         hubert = HubertModel.from_pretrained("facebook/hubert-base-ls960")
     hubert.eval().to(device)
-    _HUBERT_CACHE["model"] = hubert
-    _HUBERT_CACHE["name"] = model_name
+    with _CACHE_LOCK:
+        _HUBERT_CACHE["model"] = hubert
+        _HUBERT_CACHE["name"] = model_name
+        _HUBERT_CACHE["device"] = device
     return hubert
 
 
+def _load_fcpe(device: str):
+    """Load bundled TorchFCPE neural pitch estimator (MIT, ~40 MB, CPU & CUDA friendly)."""
+    ensure_directories()
+    with _CACHE_LOCK:
+        if _FCPE_CACHE["model"] is not None and _FCPE_CACHE["device"] == device:
+            return _FCPE_CACHE["model"]
+
+    from torchfcpe import spawn_bundled_infer_model
+
+    model = spawn_bundled_infer_model(device=device)
+    with _CACHE_LOCK:
+        _FCPE_CACHE["model"] = model
+        _FCPE_CACHE["device"] = device
+    return model
+
+
+def _extract_f0(audio_16k: np.ndarray, device: str) -> tuple[np.ndarray, str]:
+    """Extract smooth pitch curve with neural FCPE if installed, else pure-NumPy YIN fallback."""
+    if importlib.util.find_spec("torchfcpe") is not None:
+        try:
+            import torch
+
+            fcpe = _load_fcpe(device)
+            target_len = (len(audio_16k) // 160) + 1
+            audio_t = torch.from_numpy(audio_16k).float().unsqueeze(0).unsqueeze(-1).to(device)
+            with torch.no_grad():
+                f0_t = fcpe.infer(
+                    audio_t,
+                    sr=16000,
+                    decoder_mode="local_argmax",
+                    threshold=0.006,
+                    f0_min=50,
+                    f0_max=1100,
+                    interp_uv=False,
+                    output_interp_target_length=target_len,
+                )
+            f0 = f0_t.squeeze(0).squeeze(-1).detach().cpu().numpy().astype(np.float32)
+            return f0, "fcpe"
+        except Exception:
+            pass
+
+    return estimate_f0_yin(audio_16k, sr=16000, hop_length=160), "yin"
+
+
 def _load_rvc_checkpoint(pth_path: Path, device: str):
-    key = f"{pth_path.resolve()}::{device}"
-    if key in _MODEL_CACHE:
-        return _MODEL_CACHE[key]
+    """Load an RVC `.pth` checkpoint, automatically reloading if the file mtime changed."""
+    resolved = str(pth_path.resolve())
+    mtime_ns = pth_path.stat().st_mtime_ns
+    key = f"{resolved}::{device}::{mtime_ns}"
+    with _CACHE_LOCK:
+        if key in _MODEL_CACHE:
+            return _MODEL_CACHE[key]
 
     import torch
 
     # Note: RVC .pth checkpoints store config lists alongside tensors.
     # Users should only import .pth checkpoints trained by themselves or trusted sources.
-    ckpt = torch.load(str(pth_path), map_location="cpu", weights_only=False)
+    ckpt = torch.load(resolved, map_location="cpu", weights_only=False)
     if not isinstance(ckpt, dict) or "weight" not in ckpt or "config" not in ckpt:
         raise ValueError("Invalid RVC checkpoint: missing 'weight' or 'config' keys.")
 
     loaded = build_rvc_synthesizer(ckpt, device=device)
-    _MODEL_CACHE[key] = loaded
+    prefix = f"{resolved}::{device}::"
+    with _CACHE_LOCK:
+        for stale_key in [k for k in _MODEL_CACHE if k.startswith(prefix)]:
+            _MODEL_CACHE.pop(stale_key, None)
+        _MODEL_CACHE[key] = loaded
     return loaded
 
 
@@ -130,7 +245,7 @@ def convert_voice_local_rvc(
     device = status["device"]
     settings = load_settings()
 
-    # 1. Decode input to 16 kHz mono WAV for ContentVec + YIN pitch extraction
+    # 1. Decode input to 16 kHz mono WAV for ContentVec + FCPE/YIN pitch extraction
     wav16_path = output_wav_path.with_suffix(".16k.wav")
     decode_to_wav(input_audio_path, wav16_path, sample_rate=16000, mono=True)
     try:
@@ -141,8 +256,8 @@ def convert_voice_local_rvc(
     if audio_16k.ndim > 1:
         audio_16k = np.mean(audio_16k, axis=1)
 
-    # 2. Extract F0 (pitch) with YIN + semitone shift
-    f0_raw = estimate_f0_yin(audio_16k, sr=16000, hop_length=160)
+    # 2. Extract F0 (pitch) with neural FCPE (if installed) or YIN fallback + semitone shift
+    f0_raw, f0_engine = _extract_f0(audio_16k, device)
     f0_shifted = f0_raw * (2.0 ** (float(pitch_shift) / 12.0))
 
     f0_min, f0_max = 50.0, 1100.0
@@ -182,7 +297,7 @@ def convert_voice_local_rvc(
                         weights = 1.0 / np.maximum(scores, 1e-6)
                         weights /= np.sum(weights, axis=1, keepdims=True)
                         reconstructed = np.sum(
-                            np.stack([index.reconstruct_n(0, 0)] if False else [np.array([index.reconstruct(int(j)) for j in row]) for row in ix])
+                            np.stack([np.array([index.reconstruct(int(j)) for j in row]) for row in ix])
                             * weights[:, :, None],
                             axis=1,
                         )
@@ -206,7 +321,7 @@ def convert_voice_local_rvc(
 
         audio_out = net_g.infer(feats, p_len_t, pitch_t, pitchf_t, sid_t)[0, 0].cpu().numpy()
 
-    # 4. Gentle RMS envelope matching if requested
+    # 4. Gentle peak ceiling if requested
     if rms_mix_rate < 1.0 and audio_out.size > 0:
         peak = float(np.max(np.abs(audio_out)))
         if peak > 1e-6:
@@ -214,8 +329,13 @@ def convert_voice_local_rvc(
 
     output_wav_path.parent.mkdir(parents=True, exist_ok=True)
     sf.write(str(output_wav_path), audio_out.astype(np.float32), target_sr, subtype="PCM_16")
+
+    # Arm automatic RAM release timer after idle period
+    _schedule_idle_unload()
+
     return output_wav_path, {
         "backend": f"local-rvc-{device}",
+        "f0_engine": f0_engine,
         "version": version,
         "sample_rate": target_sr,
         "pitch_shift": pitch_shift,
@@ -276,7 +396,6 @@ async def convert_voice_remote_worker(
         async with httpx.AsyncClient(timeout=240.0) as client:
             return await client.post(f"{base_url}/convert", data=data, files=files, headers=headers)
 
-    # Try lightweight audio-only first unless local model files were modified
     uploaded_now = False
     if not local_changed:
         resp = await _post(include_models=False)
@@ -333,7 +452,6 @@ async def apply_character_rvc_if_available(
 
     status = get_rvc_runtime_status()
 
-    # Prefer remote Colab GPU if explicitly chosen or configured in auto mode
     if mode == "remote" or (mode == "auto" and status["remote_configured"]):
         try:
             out, meta = await convert_voice_remote_worker(
@@ -343,7 +461,6 @@ async def apply_character_rvc_if_available(
         except Exception as exc:
             if mode == "remote":
                 raise
-            # Fall through to local RVC if auto
             notice = f"Colab GPU worker unreachable ({exc}); fell back."
     else:
         notice = None
@@ -352,12 +469,11 @@ async def apply_character_rvc_if_available(
         out, meta = convert_voice_local_rvc(
             base_audio_path, output_wav_path, pth, idx, p_shift, i_rate, prot
         )
-        return out, meta["backend"], notice
+        return out, f"{meta['backend']}-{meta['f0_engine']}", notice
 
-    # Graceful fallback to base Edge-TTS if model is imported but RVC runtime not yet installed
     decode_to_wav(base_audio_path, output_wav_path, sample_rate=40000, mono=True)
     return (
         output_wav_path,
         "edge-tts-fallback",
-        "Model .pth terdeteksi, tapi Local RVC belum terpasang & Colab Worker belum diisi. Jalankan INSTALL-LOCAL-RVC.bat atau isi Colab Worker URL di tab Colab & API.",
+        "Model .pth terdeteksi, tapi Local RVC belum terpasang & Colab Worker belum diisi. Jalankan INSTALL-LOCAL-RVC.bat atau isi Colab Worker URL di tab Panduan & API.",
     )

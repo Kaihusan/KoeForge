@@ -35,6 +35,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "public_only_v1": True,
     "require_api_key_local": False,
     "ui_language": "id",  # id | en | ja
+    "rvc_idle_unload_seconds": 180,  # auto-free local RVC RAM after 3 min idle (0 = keep loaded)
 }
 
 
