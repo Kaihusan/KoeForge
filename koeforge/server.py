@@ -30,6 +30,7 @@ from .config import (
 from .tunnel import tunnel_manager
 from .engines.edge_engine import list_edge_voices, normalize_pitch, normalize_rate, synthesize_edge_tts
 from .engines.gemini_engine import GEMINI_VOICES, synthesize_stage1_speech
+from .engines.local_tts_engine import LOCAL_VOICES, is_local_tts_available, unload_local_tts_models
 from .engines.rvc_engine import (
     apply_character_rvc_if_available,
     get_rvc_runtime_status,
@@ -134,9 +135,10 @@ class CharacterPayload(BaseModel):
     name: str
     tagline: str = "Custom Character Voice"
     language: str = "id"
-    tts_provider: str | None = None  # edge | gemini
+    tts_provider: str | None = None  # edge | gemini | local
     base_voice: str = "id-ID-GadisNeural"
     gemini_voice: str | None = None
+    local_voice: str | None = None
     tts_style: str | None = None
     accent_color: str = "#E5A23C"
     engine: str | None = None
@@ -152,9 +154,10 @@ class CharacterPayload(BaseModel):
 class SynthesizeRequest(BaseModel):
     character_id: str | None = None
     text: str = Field(..., min_length=1, max_length=5000)
-    tts_provider: str | None = None  # edge | gemini
+    tts_provider: str | None = None  # edge | gemini | local
     base_voice: str | None = None
     gemini_voice: str | None = None
+    local_voice: str | None = None
     tts_style: str | None = None
     rate: str | float | None = None
     edge_pitch: str | int | None = None
@@ -266,8 +269,10 @@ async def api_public_tunnel_stop() -> dict[str, Any]:
 
 @app.post("/api/rvc/unload")
 async def api_rvc_unload() -> dict[str, Any]:
-    """Manually free cached local RVC / ContentVec / FCPE models from RAM."""
+    """Manually free cached local RVC / ContentVec / FCPE / MMS models from RAM."""
     res = unload_local_rvc_models()
+    tts_cleared = unload_local_tts_models()
+    res["unloaded_items"] = int(res.get("unloaded_items", 0)) + tts_cleared
     return {**res, "rvc": get_rvc_runtime_status()}
 
 
@@ -297,6 +302,11 @@ async def api_edge_voices(lang: str | None = None) -> dict[str, Any]:
 @app.get("/api/voices/gemini")
 async def api_gemini_voices() -> dict[str, Any]:
     return {"voices": GEMINI_VOICES, "count": len(GEMINI_VOICES)}
+
+
+@app.get("/api/voices/local")
+async def api_local_voices() -> dict[str, Any]:
+    return {"voices": LOCAL_VOICES, "count": len(LOCAL_VOICES), "available": is_local_tts_available()}
 
 
 @app.get("/api/characters")
@@ -399,6 +409,7 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
     tts_provider = (req.tts_provider or (char.get("tts_provider", "edge") if char else "edge")).lower()
     voice = req.base_voice or (char["base_voice"] if char else "id-ID-GadisNeural")
     gemini_voice = req.gemini_voice or (char.get("gemini_voice", "Aoede") if char else "Aoede")
+    local_voice = req.local_voice or (char.get("local_voice", "mms-ind") if char else "mms-ind")
     tts_style = req.tts_style if req.tts_style is not None else (char.get("tts_style", "") if char else "")
     rate = req.rate if req.rate is not None else (char.get("rate", "+0%") if char else "+0%")
     edge_pitch = req.edge_pitch if req.edge_pitch is not None else (char.get("edge_pitch", "+0Hz") if char else "+0Hz")
@@ -424,6 +435,7 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
             edge_rate=rate,
             edge_pitch=edge_pitch,
             gemini_voice=gemini_voice,
+            local_voice=local_voice,
             style_prompt=tts_style,
         )
         if reader_notice:
@@ -451,10 +463,10 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
             decode_to_wav(stage1_audio, converted_wav, sample_rate=40000, mono=True)
             engine_used = "edge-tts"
 
-        if engine_used == "edge-tts" and reader_used == "gemini":
-            engine_used = "gemini-tts"
-        elif reader_used == "gemini" and engine_used != "edge-tts":
-            engine_used = f"gemini+{engine_used}"
+        if engine_used == "edge-tts" and reader_used in ("gemini", "local-mms"):
+            engine_used = "gemini-tts" if reader_used == "gemini" else "local-mms-tts"
+        elif reader_used in ("gemini", "local-mms") and engine_used != "edge-tts":
+            engine_used = f"{reader_used}+{engine_used}"
 
         _, duration = encode_output_audio(
             converted_wav,
@@ -526,6 +538,7 @@ async def api_render_dialog(req: DialogRenderRequest) -> dict[str, Any]:
                 edge_rate=line.rate or char.get("rate", "+0%"),
                 edge_pitch=char.get("edge_pitch", "+0Hz"),
                 gemini_voice=char.get("gemini_voice", "Aoede"),
+                local_voice=char.get("local_voice", "mms-ind"),
                 style_prompt=char.get("tts_style", ""),
             )
             if r_notice and r_notice not in notices:
@@ -712,6 +725,7 @@ async def openai_audio_speech(req: OpenAISpeechRequest) -> Response:
             edge_rate=rate,
             edge_pitch=char.get("edge_pitch", "+0Hz") if char else "+0Hz",
             gemini_voice=char.get("gemini_voice", "Aoede") if char else "Aoede",
+            local_voice=char.get("local_voice", "mms-ind") if char else "mms-ind",
             style_prompt=char.get("tts_style", "") if char else "",
         )
 

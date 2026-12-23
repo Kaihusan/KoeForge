@@ -92,16 +92,20 @@ const I18N = {
     btn_save_tuning: "Simpan",
     pipe_step1: "1. Pembaca Teks",
     pipe_step2: "2. Suara Epoch",
-    sec_reader_title: "1. Pembaca Teks (Edge / Gemini)",
+    sec_reader_title: "1. Pembaca Teks (Edge / Lokal / Gemini)",
     sec_rvc_title: "2. Suara Karakter (Epoch .pth)",
     label_tts_provider: "Provider pembaca",
     opt_prov_edge: "Edge-TTS (Gratis tanpa key)",
+    opt_prov_local: "Local Offline (MMS · Indonesia & EN)",
     opt_prov_gemini: "Gemini TTS (Ekspresif · ID/JP/EN)",
+    label_local_voice: "Model lokal offline",
+    tip_local_voice: "100% offline di CPU (Meta MMS VITS ~145 MB, unduh sekali ke Drive D).",
     label_gemini_voice: "Suara pembaca Gemini",
     tip_gemini_voice: "Mendukung ID/JP/EN natural. Auto-fallback ke Edge jika key kosong atau limit.",
     label_tts_style: "Gaya bicara / ekspresi (opsional)",
     placeholder_tts_style: "mis. Bicara santai, ceria, dan ekspresif",
     out_gemini_only: "Suara Gemini TTS (Tanpa .pth)",
+    out_local_mms_only: "Suara Local MMS Offline (Tanpa .pth)",
     label_base_voice: "Bahasa & aktor pembaca",
     tip_base_voice: "Menentukan bahasa & pelafalan (bukan suara akhir jika model .pth aktif).",
     label_speed: "Kecepatan bicara",
@@ -234,16 +238,20 @@ const I18N = {
     btn_save_tuning: "Save",
     pipe_step1: "1. Speech Reader",
     pipe_step2: "2. Epoch Voice",
-    sec_reader_title: "1. Speech Reader (Edge / Gemini)",
+    sec_reader_title: "1. Speech Reader (Edge / Local / Gemini)",
     sec_rvc_title: "2. Character Voice (.pth RVC)",
     label_tts_provider: "Speech provider",
     opt_prov_edge: "Edge-TTS (Free, no key)",
+    opt_prov_local: "Local Offline (MMS · Indonesian & EN)",
     opt_prov_gemini: "Gemini TTS (Expressive · ID/JP/EN)",
+    label_local_voice: "Offline local model",
+    tip_local_voice: "100% offline on CPU (Meta MMS VITS ~145 MB, cached locally).",
     label_gemini_voice: "Gemini reader voice",
     tip_gemini_voice: "Natural ID/JP/EN delivery. Auto-falls back to Edge if key missing or rate-limited.",
     label_tts_style: "Speaking style / emotion (optional)",
     placeholder_tts_style: "e.g. Speak cheerfully and casually like an anime character",
     out_gemini_only: "Gemini TTS Voice (No .pth)",
+    out_local_mms_only: "Local MMS Offline Voice (No .pth)",
     label_base_voice: "Language & base reader",
     tip_base_voice: "Sets language & pronunciation only (replaced by your .pth voice when active).",
     label_speed: "Speaking speed",
@@ -376,16 +384,20 @@ const I18N = {
     btn_save_tuning: "保存",
     pipe_step1: "1. 読み上げ",
     pipe_step2: "2. 学習声質",
-    sec_reader_title: "1. 読み上げ音声 (Edge / Gemini)",
+    sec_reader_title: "1. 読み上げ音声 (Edge / ローカル / Gemini)",
     sec_rvc_title: "2. キャラ声質変換 (.pth RVC)",
     label_tts_provider: "読み上げプロバイダ",
     opt_prov_edge: "Edge-TTS (無料・キー不要)",
+    opt_prov_local: "ローカルオフライン (MMS · ID/EN)",
     opt_prov_gemini: "Gemini TTS (感情豊か・ID/JP/EN)",
+    label_local_voice: "ローカルモデル",
+    tip_local_voice: "CPUで完全オフライン動作 (Meta MMS VITS 約145MB)。",
     label_gemini_voice: "Gemini 読み上げ声",
     tip_gemini_voice: "自然なID/JP/EN発音。キー未設定や上限時は自動でEdgeへ切替。",
     label_tts_style: "話し方・感情指示（任意）",
     placeholder_tts_style: "例：明るく親しみやすいアニメ調で話す",
     out_gemini_only: "Gemini TTS音声 (.pthなし)",
+    out_local_mms_only: "ローカルMMS音声 (.pthなし)",
     label_base_voice: "言語と読み上げ役",
     tip_base_voice: "言語と発音を決める下地音声です（.pth有効時はキャラ声に変換されます）。",
     label_speed: "話すスピード",
@@ -440,6 +452,7 @@ const state = {
   characters: [],
   edgeVoices: [],
   geminiVoices: [],
+  localVoices: [],
   activeCharId: null,
   charLangFilter: "all",
   currentTake: null,
@@ -533,14 +546,33 @@ function applyLanguage(lang, persist = false) {
 async function init() {
   bindEvents();
   applyLanguage(state.uiLang, false);
+  const FALLBACK_GEMINI = [
+    { short_name: "Aoede", label: "Aoede (Warm & Natural · Female)" },
+    { short_name: "Leda", label: "Leda (Youthful & Lively · Female)" },
+    { short_name: "Kore", label: "Kore (Clear & Firm · Female)" },
+    { short_name: "Puck", label: "Puck (Upbeat & Friendly · Male)" },
+  ];
+  const FALLBACK_LOCAL = [
+    { short_name: "mms-ind", label: "Indonesia (Meta MMS VITS · 100% Offline)" },
+    { short_name: "mms-eng", label: "English (Meta MMS VITS · 100% Offline)" },
+  ];
+
   try {
-    const [health, charsRes, voicesRes, geminiRes, settingsRes, publicRes] = await Promise.all([
+    let outdatedServer = false;
+    const [health, charsRes, voicesRes, geminiRes, localRes, settingsRes, publicRes] = await Promise.all([
       api("/api/health"),
       api("/api/characters"),
       api("/api/voices/edge"),
-      api("/api/voices/gemini"),
+      api("/api/voices/gemini").catch(() => {
+        outdatedServer = true;
+        return { voices: FALLBACK_GEMINI };
+      }),
+      api("/api/voices/local").catch(() => {
+        outdatedServer = true;
+        return { voices: FALLBACK_LOCAL };
+      }),
       api("/api/settings"),
-      api("/api/public/status"),
+      api("/api/public/status").catch(() => ({ running: false })),
     ]);
 
     $("appVersion").textContent = `v${health.version}`;
@@ -553,10 +585,16 @@ async function init() {
     }
 
     state.edgeVoices = voicesRes.voices || [];
-    state.geminiVoices = geminiRes.voices || [];
+    state.geminiVoices = geminiRes.voices || FALLBACK_GEMINI;
+    state.localVoices = localRes.voices || FALLBACK_LOCAL;
     populateVoiceSelect($("tuneBaseVoice"));
     populateVoiceSelect($("charBaseVoice"));
-    populateGeminiSelect($("tuneGeminiVoice"));
+    populateSimpleSelect($("tuneGeminiVoice"), state.geminiVoices);
+    populateSimpleSelect($("tuneLocalVoice"), state.localVoices);
+
+    if (outdatedServer) {
+      toast("Server lama masih aktif — restart START-KOEFORGE.bat untuk fitur Gemini & Local MMS.");
+    }
 
     state.characters = charsRes.characters || [];
     if (state.characters.length) {
@@ -616,10 +654,10 @@ function populateVoiceSelect(selectEl) {
   }
 }
 
-function populateGeminiSelect(selectEl) {
+function populateSimpleSelect(selectEl, items) {
   if (!selectEl) return;
   selectEl.innerHTML = "";
-  for (const v of state.geminiVoices) {
+  for (const v of items || []) {
     const opt = document.createElement("option");
     opt.value = v.short_name;
     opt.textContent = v.label;
@@ -698,9 +736,10 @@ function syncActiveCharacterUI() {
 
   $("v2vCharName").textContent = char.name;
 
-  $("tuneTtsProvider").value = char.tts_provider === "gemini" ? "gemini" : "edge";
+  $("tuneTtsProvider").value = ["edge", "local", "gemini"].includes(char.tts_provider) ? char.tts_provider : "edge";
   $("tuneBaseVoice").value = char.base_voice || "id-ID-GadisNeural";
   $("tuneGeminiVoice").value = char.gemini_voice || "Aoede";
+  $("tuneLocalVoice").value = char.local_voice || "mms-ind";
   $("tuneTtsStyle").value = char.tts_style || "";
   toggleReaderProviderControls();
 
@@ -729,18 +768,23 @@ function syncActiveCharacterUI() {
 }
 
 function toggleReaderProviderControls() {
-  const isGemini = $("tuneTtsProvider").value === "gemini";
-  $("edgeVoiceControls").hidden = isGemini;
-  $("geminiVoiceControls").hidden = !isGemini;
+  const prov = $("tuneTtsProvider").value;
+  $("edgeVoiceControls").hidden = prov !== "edge";
+  $("localVoiceControls").hidden = prov !== "local";
+  $("geminiVoiceControls").hidden = prov !== "gemini";
+  if ($("speedControlGroup")) $("speedControlGroup").hidden = prov === "gemini";
   updatePipelineIndicator();
 }
 
 function updatePipelineIndicator() {
   const char = getActiveChar();
-  const isGemini = $("tuneTtsProvider").value === "gemini";
-  if (isGemini) {
+  const prov = $("tuneTtsProvider").value;
+  if (prov === "gemini") {
     const gv = $("tuneGeminiVoice").value || (char ? char.gemini_voice : "Aoede") || "Aoede";
     $("pipeReaderName").textContent = `${gv} (Gemini)`;
+  } else if (prov === "local") {
+    const lv = $("tuneLocalVoice").value || (char ? char.local_voice : "mms-ind") || "mms-ind";
+    $("pipeReaderName").textContent = lv === "mms-eng" ? "MMS EN (Offline)" : "MMS ID (Offline)";
   } else {
     const voiceVal = $("tuneBaseVoice").value || (char ? char.base_voice : "");
     const shortReader = voiceVal ? voiceVal.split("-").pop().replace("Neural", "") : "Edge";
@@ -776,6 +820,7 @@ function formatEngineLabel(engineUsed) {
   const e = String(engineUsed || "").toLowerCase();
   if (e.includes("colab")) return { text: t("out_rvc_colab"), isRvc: true };
   if (e.includes("local-rvc")) return { text: t("out_rvc_local"), isRvc: true };
+  if (e.includes("local-mms")) return { text: t("out_local_mms_only"), isRvc: false };
   if (e.includes("gemini")) return { text: t("out_gemini_only"), isRvc: false };
   return { text: t("out_edge_only"), isRvc: false };
 }
@@ -806,6 +851,7 @@ async function forgeVoice() {
         tts_provider: $("tuneTtsProvider").value,
         base_voice: $("tuneBaseVoice").value,
         gemini_voice: $("tuneGeminiVoice").value,
+        local_voice: $("tuneLocalVoice").value,
         tts_style: $("tuneTtsStyle").value.trim(),
         rate: `${speedVal >= 0 ? "+" : ""}${speedVal}%`,
         edge_pitch: `${edgePitchVal >= 0 ? "+" : ""}${edgePitchVal}Hz`,
@@ -1212,6 +1258,7 @@ async function saveTuningToCharacter() {
         tts_provider: $("tuneTtsProvider").value,
         base_voice: $("tuneBaseVoice").value,
         gemini_voice: $("tuneGeminiVoice").value,
+        local_voice: $("tuneLocalVoice").value,
         tts_style: $("tuneTtsStyle").value.trim(),
         accent_color: char.accent_color,
         engine: selectedEngine,
@@ -1506,6 +1553,7 @@ function bindEvents() {
   $("tuneTtsProvider").addEventListener("change", toggleReaderProviderControls);
   $("tuneBaseVoice").addEventListener("change", updatePipelineIndicator);
   $("tuneGeminiVoice").addEventListener("change", updatePipelineIndicator);
+  $("tuneLocalVoice").addEventListener("change", updatePipelineIndicator);
   $("tuneEngine").addEventListener("change", updatePipelineIndicator);
   $("settingRvcMode").addEventListener("change", updatePipelineIndicator);
   $("btnSaveTuning").addEventListener("click", saveTuningToCharacter);

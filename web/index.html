@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.6.0" />
 </head>
 <body>
   <div class="console-shell">
@@ -331,13 +331,14 @@
           </div>
 
           <div class="tuning-block-head">
-            <span class="tuning-block-title" data-i18n="sec_reader_title">1. Pembaca Teks (Edge / Gemini)</span>
+            <span class="tuning-block-title" data-i18n="sec_reader_title">1. Pembaca Teks (Edge / Gemini / Lokal)</span>
           </div>
 
           <div class="control-group">
             <label for="tuneTtsProvider" data-i18n="label_tts_provider">Provider pembaca</label>
             <select id="tuneTtsProvider">
               <option value="edge" data-i18n="opt_prov_edge">Edge-TTS (Gratis tanpa key)</option>
+              <option value="local" data-i18n="opt_prov_local">Local Offline (MMS · Indonesia &amp; EN)</option>
               <option value="gemini" data-i18n="opt_prov_gemini">Gemini TTS (Ekspresif · ID/JP/EN)</option>
             </select>
           </div>
@@ -351,19 +352,27 @@
 
             <div class="control-group">
               <div class="label-row">
-                <label for="tuneSpeed" data-i18n="label_speed">Kecepatan bicara</label>
-                <span class="mono" id="valSpeed">+0%</span>
-              </div>
-              <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
-            </div>
-
-            <div class="control-group">
-              <div class="label-row">
                 <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada pembaca dasar</label>
                 <span class="mono" id="valEdgePitch">+0Hz</span>
               </div>
               <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
             </div>
+          </div>
+
+          <div id="localVoiceControls" hidden>
+            <div class="control-group">
+              <label for="tuneLocalVoice" data-i18n="label_local_voice">Model lokal offline</label>
+              <select id="tuneLocalVoice"></select>
+              <span class="field-tip" data-i18n="tip_local_voice">100% offline di CPU (Meta MMS VITS ~145 MB, otomatis unduh sekali ke Drive D).</span>
+            </div>
+          </div>
+
+          <div id="speedControlGroup" class="control-group">
+            <div class="label-row">
+              <label for="tuneSpeed" data-i18n="label_speed">Kecepatan bicara</label>
+              <span class="mono" id="valSpeed">+0%</span>
+            </div>
+            <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
           </div>
 
           <div id="geminiVoiceControls" hidden>
@@ -510,6 +519,6 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="/static/app.js?v=1.5.0"></script>
+  <script src="/static/app.js?v=1.6.0"></script>
 </body>
 </html>

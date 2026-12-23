@@ -146,6 +146,7 @@ def list_characters() -> list[dict[str, Any]]:
         c = dict(item)
         c.setdefault("tts_provider", "edge")
         c.setdefault("gemini_voice", "Aoede")
+        c.setdefault("local_voice", "mms-ind")
         c.setdefault("tts_style", "")
         c["has_rvc_model"] = bool(c.get("pth_path") and Path(c["pth_path"]).exists())
         c["has_index"] = bool(c.get("index_path") and Path(c["index_path"]).exists())
@@ -189,6 +190,7 @@ def upsert_character(payload: dict[str, Any], char_id: str | None = None) -> dic
             "tts_provider": payload.get("tts_provider", "edge"),
             "base_voice": payload.get("base_voice", "id-ID-GadisNeural"),
             "gemini_voice": payload.get("gemini_voice", "Aoede"),
+            "local_voice": payload.get("local_voice", "mms-ind"),
             "tts_style": payload.get("tts_style", ""),
             "accent_color": payload.get("accent_color", "#E5A23C"),
             "avatar_url": payload.get("avatar_url", ""),

@@ -12,6 +12,7 @@ import httpx
 
 from ..config import load_settings
 from .edge_engine import synthesize_edge_tts
+from .local_tts_engine import is_local_tts_available, synthesize_local_tts
 
 GEMINI_VOICES: list[dict[str, str]] = [
     {"short_name": "Aoede", "gender": "Female", "label": "Aoede (Warm & Natural · Female)"},
@@ -147,16 +148,46 @@ async def synthesize_stage1_speech(
     edge_rate: str | float = "+0%",
     edge_pitch: str | int = "+0Hz",
     gemini_voice: str = "Aoede",
+    local_voice: str = "mms-ind",
     style_prompt: str = "",
 ) -> tuple[Path, list[dict[str, Any]], str, str | None]:
     """
-    Unified Stage-1 Speech Reader (Edge-TTS or Gemini TTS with automatic fallback to Edge-TTS).
+    Unified Stage-1 Speech Reader (Edge-TTS, Gemini TTS, or Local Offline MMS VITS).
     Applies the user's custom Pronunciation Dictionary to spoken text while keeping SRT clean.
     Returns: (audio_path, cues, reader_used, notice_or_none).
     """
+    import asyncio
+
     settings = load_settings()
     spoken_text = apply_pronunciation_dict(text, settings.get("pronunciation_dict"))
     chosen = (provider or "edge").strip().lower()
+
+    if chosen == "local":
+        if is_local_tts_available():
+            try:
+                out_wav = tmp_dir / "local_mms_raw.wav"
+                await asyncio.to_thread(
+                    synthesize_local_tts,
+                    spoken_text,
+                    local_voice or "mms-ind",
+                    out_wav,
+                    edge_rate,
+                )
+                return out_wav, [], "local-mms", None
+            except Exception as exc:
+                fallback_notice = f"Local MMS TTS gagal ({str(exc)[:110]}); otomatis dialihkan ke Edge-TTS."
+        else:
+            fallback_notice = "Local MMS TTS butuh PyTorch & Transformers (INSTALL-LOCAL-RVC.bat); dialihkan ke Edge-TTS."
+
+        out_mp3 = tmp_dir / "edge_fallback.mp3"
+        cues = await synthesize_edge_tts(
+            text=spoken_text,
+            voice=edge_voice,
+            output_mp3=out_mp3,
+            rate=edge_rate,
+            pitch=edge_pitch,
+        )
+        return out_mp3, _restore_cues_display_text(cues, settings.get("pronunciation_dict")), "edge-fallback", fallback_notice
 
     if chosen == "gemini":
         api_key = (settings.get("gemini_api_key") or "").strip()
