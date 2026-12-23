@@ -63,7 +63,16 @@ const I18N = {
     label_worker_url: "URL Colab GPU Worker (opsional)",
     label_worker_token: "Token Colab Worker (opsional)",
     btn_save_settings: "Simpan pengaturan",
-    public_title: "3. API untuk luar PC (HP / Bot / AI Cloud)",
+    gemini_card_title: "3. Gemini TTS & Kamus Ejaan Kustom",
+    btn_get_gemini_key: "Ambil API Key Gratis",
+    gemini_card_desc: "Gemini TTS jauh lebih natural & ekspresif untuk ID/JP/EN (otomatis kembali ke Edge-TTS jika limit harian habis). Kamus ejaan berlaku untuk semua provider.",
+    label_gemini_key: "Google AI Studio API Key (opsional)",
+    label_gemini_model: "Model Gemini TTS",
+    label_pron_dict: "Kamus Ejaan Kustom (1 baris: kata = cara baca)",
+    btn_save_gemini: "Simpan Gemini & Kamus",
+    gemini_ready: "Key Terpasang",
+    gemini_empty: "Belum diisi",
+    public_title: "4. API untuk luar PC (HP / Bot / AI Cloud)",
     public_desc: "Klik tombol di kanan untuk mendapat URL publik gratis. Aman: pihak luar hanya bisa panggil TTS jika punya API Key, tidak bisa membuka menu Studio.",
     btn_start_tunnel: "Nyalakan Tunnel Publik",
     btn_stop_tunnel: "Matikan Tunnel",
@@ -83,8 +92,16 @@ const I18N = {
     btn_save_tuning: "Simpan",
     pipe_step1: "1. Pembaca Teks",
     pipe_step2: "2. Suara Epoch",
-    sec_reader_title: "1. Pembaca Teks (Edge-TTS)",
+    sec_reader_title: "1. Pembaca Teks (Edge / Gemini)",
     sec_rvc_title: "2. Suara Karakter (Epoch .pth)",
+    label_tts_provider: "Provider pembaca",
+    opt_prov_edge: "Edge-TTS (Gratis tanpa key)",
+    opt_prov_gemini: "Gemini TTS (Ekspresif · ID/JP/EN)",
+    label_gemini_voice: "Suara pembaca Gemini",
+    tip_gemini_voice: "Mendukung ID/JP/EN natural. Auto-fallback ke Edge jika key kosong atau limit.",
+    label_tts_style: "Gaya bicara / ekspresi (opsional)",
+    placeholder_tts_style: "mis. Bicara santai, ceria, dan ekspresif",
+    out_gemini_only: "Suara Gemini TTS (Tanpa .pth)",
     label_base_voice: "Bahasa & aktor pembaca",
     tip_base_voice: "Menentukan bahasa & pelafalan (bukan suara akhir jika model .pth aktif).",
     label_speed: "Kecepatan bicara",
@@ -188,7 +205,16 @@ const I18N = {
     label_worker_url: "Colab GPU Worker URL (optional)",
     label_worker_token: "Colab Worker Token (optional)",
     btn_save_settings: "Save settings",
-    public_title: "3. Public API (Phone / Cloud Bot / External AI)",
+    gemini_card_title: "3. Gemini TTS & Custom Pronunciation",
+    btn_get_gemini_key: "Get Free API Key",
+    gemini_card_desc: "Gemini TTS sounds much more natural & expressive for ID/JP/EN (auto-falls back to Edge-TTS if free quota runs out). Pronunciation dictionary works across all providers.",
+    label_gemini_key: "Google AI Studio API Key (optional)",
+    label_gemini_model: "Gemini TTS model",
+    label_pron_dict: "Custom Pronunciation Dictionary (1 per line: word = spoken)",
+    btn_save_gemini: "Save Gemini & Dictionary",
+    gemini_ready: "Key Set",
+    gemini_empty: "Not set",
+    public_title: "4. Public API (Phone / Cloud Bot / External AI)",
     public_desc: "Click Start Public Tunnel for a free HTTPS endpoint. Safe: external callers can only access /v1/* TTS with your API Key; Studio UI and uploads stay localhost-only.",
     btn_start_tunnel: "Start Public Tunnel",
     btn_stop_tunnel: "Stop Tunnel",
@@ -208,8 +234,16 @@ const I18N = {
     btn_save_tuning: "Save",
     pipe_step1: "1. Speech Reader",
     pipe_step2: "2. Epoch Voice",
-    sec_reader_title: "1. Speech Reader (Edge-TTS)",
+    sec_reader_title: "1. Speech Reader (Edge / Gemini)",
     sec_rvc_title: "2. Character Voice (.pth RVC)",
+    label_tts_provider: "Speech provider",
+    opt_prov_edge: "Edge-TTS (Free, no key)",
+    opt_prov_gemini: "Gemini TTS (Expressive · ID/JP/EN)",
+    label_gemini_voice: "Gemini reader voice",
+    tip_gemini_voice: "Natural ID/JP/EN delivery. Auto-falls back to Edge if key missing or rate-limited.",
+    label_tts_style: "Speaking style / emotion (optional)",
+    placeholder_tts_style: "e.g. Speak cheerfully and casually like an anime character",
+    out_gemini_only: "Gemini TTS Voice (No .pth)",
     label_base_voice: "Language & base reader",
     tip_base_voice: "Sets language & pronunciation only (replaced by your .pth voice when active).",
     label_speed: "Speaking speed",
@@ -313,7 +347,16 @@ const I18N = {
     label_worker_url: "Colab GPUワーカーURL（任意）",
     label_worker_token: "ワーカー認証トークン（任意）",
     btn_save_settings: "設定を保存",
-    public_title: "3. 外部公開API（スマホ・外部AI・ボット向け）",
+    gemini_card_title: "3. Gemini TTS ＆ カスタム読み辞書",
+    btn_get_gemini_key: "無料APIキーを取得",
+    gemini_card_desc: "Gemini TTSは日本語・インドネシア語・英語をより自然で感情豊かに読み上げます（枠超過時は自動でEdge-TTSへ切替）。読み辞書は全プロバイダ共通です。",
+    label_gemini_key: "Google AI Studio APIキー（任意）",
+    label_gemini_model: "Gemini TTS モデル",
+    label_pron_dict: "カスタム読み辞書（1行に 単語 = 読み方）",
+    btn_save_gemini: "Geminiと辞書を保存",
+    gemini_ready: "設定済み",
+    gemini_empty: "未設定",
+    public_title: "4. 外部公開API（スマホ・外部AI・ボット向け）",
     public_desc: "右のボタンで無料の公開URLを発行します。安全設計：外部からはAPIキー付きの /v1/* のみ許可され、スタジオ画面や設定は開けません。",
     btn_start_tunnel: "公開トンネル開始",
     btn_stop_tunnel: "トンネル停止",
@@ -333,8 +376,16 @@ const I18N = {
     btn_save_tuning: "保存",
     pipe_step1: "1. 読み上げ",
     pipe_step2: "2. 学習声質",
-    sec_reader_title: "1. 読み上げ音声 (Edge-TTS)",
+    sec_reader_title: "1. 読み上げ音声 (Edge / Gemini)",
     sec_rvc_title: "2. キャラ声質変換 (.pth RVC)",
+    label_tts_provider: "読み上げプロバイダ",
+    opt_prov_edge: "Edge-TTS (無料・キー不要)",
+    opt_prov_gemini: "Gemini TTS (感情豊か・ID/JP/EN)",
+    label_gemini_voice: "Gemini 読み上げ声",
+    tip_gemini_voice: "自然なID/JP/EN発音。キー未設定や上限時は自動でEdgeへ切替。",
+    label_tts_style: "話し方・感情指示（任意）",
+    placeholder_tts_style: "例：明るく親しみやすいアニメ調で話す",
+    out_gemini_only: "Gemini TTS音声 (.pthなし)",
     label_base_voice: "言語と読み上げ役",
     tip_base_voice: "言語と発音を決める下地音声です（.pth有効時はキャラ声に変換されます）。",
     label_speed: "話すスピード",
@@ -388,6 +439,7 @@ const state = {
   rvcStatus: null,
   characters: [],
   edgeVoices: [],
+  geminiVoices: [],
   activeCharId: null,
   charLangFilter: "all",
   currentTake: null,
@@ -455,6 +507,7 @@ function applyLanguage(lang, persist = false) {
 
   $("scriptInput").placeholder = t("script_placeholder");
   $("publicBaseUrl").placeholder = t("placeholder_public_url");
+  if ($("tuneTtsStyle")) $("tuneTtsStyle").placeholder = t("placeholder_tts_style");
 
   // Beginner Colab steps list
   const stepsEl = $("guideColabSteps");
@@ -481,10 +534,11 @@ async function init() {
   bindEvents();
   applyLanguage(state.uiLang, false);
   try {
-    const [health, charsRes, voicesRes, settingsRes, publicRes] = await Promise.all([
+    const [health, charsRes, voicesRes, geminiRes, settingsRes, publicRes] = await Promise.all([
       api("/api/health"),
       api("/api/characters"),
       api("/api/voices/edge"),
+      api("/api/voices/gemini"),
       api("/api/settings"),
       api("/api/public/status"),
     ]);
@@ -499,8 +553,10 @@ async function init() {
     }
 
     state.edgeVoices = voicesRes.voices || [];
+    state.geminiVoices = geminiRes.voices || [];
     populateVoiceSelect($("tuneBaseVoice"));
     populateVoiceSelect($("charBaseVoice"));
+    populateGeminiSelect($("tuneGeminiVoice"));
 
     state.characters = charsRes.characters || [];
     if (state.characters.length) {
@@ -557,6 +613,17 @@ function populateVoiceSelect(selectEl) {
       og.appendChild(opt);
     }
     selectEl.appendChild(og);
+  }
+}
+
+function populateGeminiSelect(selectEl) {
+  if (!selectEl) return;
+  selectEl.innerHTML = "";
+  for (const v of state.geminiVoices) {
+    const opt = document.createElement("option");
+    opt.value = v.short_name;
+    opt.textContent = v.label;
+    selectEl.appendChild(opt);
   }
 }
 
@@ -631,7 +698,12 @@ function syncActiveCharacterUI() {
 
   $("v2vCharName").textContent = char.name;
 
+  $("tuneTtsProvider").value = char.tts_provider === "gemini" ? "gemini" : "edge";
   $("tuneBaseVoice").value = char.base_voice || "id-ID-GadisNeural";
+  $("tuneGeminiVoice").value = char.gemini_voice || "Aoede";
+  $("tuneTtsStyle").value = char.tts_style || "";
+  toggleReaderProviderControls();
+
   const speedNum = parseInt(String(char.rate || "+0%").replace("%", ""), 10) || 0;
   $("tuneSpeed").value = speedNum;
   $("valSpeed").textContent = `${speedNum >= 0 ? "+" : ""}${speedNum}%`;
@@ -656,12 +728,25 @@ function syncActiveCharacterUI() {
   refreshApiSnippet();
 }
 
+function toggleReaderProviderControls() {
+  const isGemini = $("tuneTtsProvider").value === "gemini";
+  $("edgeVoiceControls").hidden = isGemini;
+  $("geminiVoiceControls").hidden = !isGemini;
+  updatePipelineIndicator();
+}
+
 function updatePipelineIndicator() {
   const char = getActiveChar();
-  const voiceVal = $("tuneBaseVoice").value || (char ? char.base_voice : "");
-  const shortReader = voiceVal ? voiceVal.split("-").pop().replace("Neural", "") : "Edge";
-  const langCode = voiceVal ? voiceVal.split("-")[0].toUpperCase() : "";
-  $("pipeReaderName").textContent = `${shortReader}${langCode ? ` (${langCode})` : ""}`;
+  const isGemini = $("tuneTtsProvider").value === "gemini";
+  if (isGemini) {
+    const gv = $("tuneGeminiVoice").value || (char ? char.gemini_voice : "Aoede") || "Aoede";
+    $("pipeReaderName").textContent = `${gv} (Gemini)`;
+  } else {
+    const voiceVal = $("tuneBaseVoice").value || (char ? char.base_voice : "");
+    const shortReader = voiceVal ? voiceVal.split("-").pop().replace("Neural", "") : "Edge";
+    const langCode = voiceVal ? voiceVal.split("-")[0].toUpperCase() : "";
+    $("pipeReaderName").textContent = `${shortReader}${langCode ? ` (${langCode})` : ""}`;
+  }
 
   const engineMode = $("tuneEngine").value;
   const globalMode = $("settingRvcMode")?.value || "auto";
@@ -691,6 +776,7 @@ function formatEngineLabel(engineUsed) {
   const e = String(engineUsed || "").toLowerCase();
   if (e.includes("colab")) return { text: t("out_rvc_colab"), isRvc: true };
   if (e.includes("local-rvc")) return { text: t("out_rvc_local"), isRvc: true };
+  if (e.includes("gemini")) return { text: t("out_gemini_only"), isRvc: false };
   return { text: t("out_edge_only"), isRvc: false };
 }
 
@@ -717,7 +803,10 @@ async function forgeVoice() {
       body: JSON.stringify({
         character_id: char ? char.id : null,
         text,
+        tts_provider: $("tuneTtsProvider").value,
         base_voice: $("tuneBaseVoice").value,
+        gemini_voice: $("tuneGeminiVoice").value,
+        tts_style: $("tuneTtsStyle").value.trim(),
         rate: `${speedVal >= 0 ? "+" : ""}${speedVal}%`,
         edge_pitch: `${edgePitchVal >= 0 ? "+" : ""}${edgePitchVal}Hz`,
         rvc_pitch: Number($("tuneRvcPitch").value),
@@ -1120,7 +1209,10 @@ async function saveTuningToCharacter() {
         name: char.name,
         tagline: char.tagline,
         language: char.language,
+        tts_provider: $("tuneTtsProvider").value,
         base_voice: $("tuneBaseVoice").value,
+        gemini_voice: $("tuneGeminiVoice").value,
+        tts_style: $("tuneTtsStyle").value.trim(),
         accent_color: char.accent_color,
         engine: selectedEngine,
         rate: `${speedVal >= 0 ? "+" : ""}${speedVal}%`,
@@ -1145,6 +1237,53 @@ function applySettingsToForm(s) {
   $("settingRvcMode").value = s.rvc_mode || "auto";
   $("settingWorkerUrl").value = s.remote_worker_url || "";
   $("settingWorkerToken").value = s.remote_worker_token || "";
+  $("settingGeminiKey").value = s.gemini_api_key || "";
+  $("settingGeminiModel").value = s.gemini_tts_model || "gemini-2.5-flash-preview-tts";
+
+  const dict = s.pronunciation_dict || {};
+  $("settingPronDict").value = Object.entries(dict)
+    .map(([k, v]) => `${k} = ${v}`)
+    .join("\n");
+
+  const badge = $("geminiStatusBadge");
+  const hasKey = Boolean((s.gemini_api_key || "").trim());
+  badge.textContent = hasKey ? t("gemini_ready") : t("gemini_empty");
+  badge.classList.toggle("is-rvc", hasKey);
+}
+
+function parsePronDictText(raw) {
+  const out = {};
+  for (const line of String(raw || "").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const sep = trimmed.includes("=") ? "=" : trimmed.includes("->") ? "->" : null;
+    if (!sep) continue;
+    const [left, ...rest] = trimmed.split(sep);
+    const k = left.trim();
+    const v = rest.join(sep).trim();
+    if (k && v) out[k] = v;
+  }
+  return out;
+}
+
+async function saveGeminiAndPronDict() {
+  try {
+    const pronDict = parsePronDictText($("settingPronDict").value);
+    const res = await api("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        gemini_api_key: $("settingGeminiKey").value.trim(),
+        gemini_tts_model: $("settingGeminiModel").value,
+        pronunciation_dict: pronDict,
+      }),
+    });
+    applySettingsToForm(res.settings);
+    $("geminiFeedback").textContent = t("toast_saved");
+    setTimeout(() => ($("geminiFeedback").textContent = ""), 2200);
+  } catch (err) {
+    toast(err.message);
+  }
 }
 
 function applyPublicStatus(pub) {
@@ -1364,10 +1503,13 @@ function bindEvents() {
   $("tuneProtect").addEventListener("input", (e) => {
     $("valProtect").textContent = Number(e.target.value).toFixed(2);
   });
+  $("tuneTtsProvider").addEventListener("change", toggleReaderProviderControls);
   $("tuneBaseVoice").addEventListener("change", updatePipelineIndicator);
+  $("tuneGeminiVoice").addEventListener("change", updatePipelineIndicator);
   $("tuneEngine").addEventListener("change", updatePipelineIndicator);
   $("settingRvcMode").addEventListener("change", updatePipelineIndicator);
   $("btnSaveTuning").addEventListener("click", saveTuningToCharacter);
+  $("btnSaveGeminiPron").addEventListener("click", saveGeminiAndPronDict);
 
   $("btnNewChar").addEventListener("click", () => openCharacterModal(null));
   $("btnEditActiveChar").addEventListener("click", () => openCharacterModal(getActiveChar()));

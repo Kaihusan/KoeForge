@@ -29,6 +29,7 @@ from .config import (
 )
 from .tunnel import tunnel_manager
 from .engines.edge_engine import list_edge_voices, normalize_pitch, normalize_rate, synthesize_edge_tts
+from .engines.gemini_engine import GEMINI_VOICES, synthesize_stage1_speech
 from .engines.rvc_engine import (
     apply_character_rvc_if_available,
     get_rvc_runtime_status,
@@ -133,7 +134,10 @@ class CharacterPayload(BaseModel):
     name: str
     tagline: str = "Custom Character Voice"
     language: str = "id"
+    tts_provider: str | None = None  # edge | gemini
     base_voice: str = "id-ID-GadisNeural"
+    gemini_voice: str | None = None
+    tts_style: str | None = None
     accent_color: str = "#E5A23C"
     engine: str | None = None
     rate: str = "+0%"
@@ -148,7 +152,10 @@ class CharacterPayload(BaseModel):
 class SynthesizeRequest(BaseModel):
     character_id: str | None = None
     text: str = Field(..., min_length=1, max_length=5000)
+    tts_provider: str | None = None  # edge | gemini
     base_voice: str | None = None
+    gemini_voice: str | None = None
+    tts_style: str | None = None
     rate: str | float | None = None
     edge_pitch: str | int | None = None
     rvc_pitch: int | None = None
@@ -194,6 +201,9 @@ class SettingsPayload(BaseModel):
     require_api_key_local: bool | None = None
     ui_language: str | None = None
     rvc_idle_unload_seconds: int | None = None
+    gemini_api_key: str | None = None
+    gemini_tts_model: str | None = None
+    pronunciation_dict: dict[str, str] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -201,10 +211,12 @@ class SettingsPayload(BaseModel):
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
+    settings = load_settings()
     return {
         "status": "ok",
         "version": __version__,
         "rvc": get_rvc_runtime_status(),
+        "gemini_configured": bool((settings.get("gemini_api_key") or "").strip()),
         "characters_count": len(list_characters()),
         "takes_count": len(list_takes()),
     }
@@ -280,6 +292,11 @@ async def api_update_settings(payload: SettingsPayload) -> dict[str, Any]:
 async def api_edge_voices(lang: str | None = None) -> dict[str, Any]:
     voices = await list_edge_voices(language_filter=lang)
     return {"voices": voices, "count": len(voices)}
+
+
+@app.get("/api/voices/gemini")
+async def api_gemini_voices() -> dict[str, Any]:
+    return {"voices": GEMINI_VOICES, "count": len(GEMINI_VOICES)}
 
 
 @app.get("/api/characters")
@@ -379,7 +396,10 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
     if req.character_id and not char:
         raise HTTPException(status_code=404, detail=f"Character '{req.character_id}' not found.")
 
+    tts_provider = (req.tts_provider or (char.get("tts_provider", "edge") if char else "edge")).lower()
     voice = req.base_voice or (char["base_voice"] if char else "id-ID-GadisNeural")
+    gemini_voice = req.gemini_voice or (char.get("gemini_voice", "Aoede") if char else "Aoede")
+    tts_style = req.tts_style if req.tts_style is not None else (char.get("tts_style", "") if char else "")
     rate = req.rate if req.rate is not None else (char.get("rate", "+0%") if char else "+0%")
     edge_pitch = req.edge_pitch if req.edge_pitch is not None else (char.get("edge_pitch", "+0Hz") if char else "+0Hz")
     fmt = "mp3" if req.output_format.lower() == "mp3" else "wav"
@@ -391,18 +411,23 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
     final_audio_path = OUTPUTS_DIR / audio_filename
     srt_path = OUTPUTS_DIR / srt_filename
 
+    notices: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        raw_mp3 = tmp_dir / "edge_raw.mp3"
         converted_wav = tmp_dir / "converted.wav"
 
-        cues = await synthesize_edge_tts(
+        stage1_audio, cues, reader_used, reader_notice = await synthesize_stage1_speech(
             text=req.text,
-            voice=voice,
-            output_mp3=raw_mp3,
-            rate=rate,
-            pitch=edge_pitch,
+            tmp_dir=tmp_dir,
+            provider=tts_provider,
+            edge_voice=voice,
+            edge_rate=rate,
+            edge_pitch=edge_pitch,
+            gemini_voice=gemini_voice,
+            style_prompt=tts_style,
         )
+        if reader_notice:
+            notices.append(reader_notice)
 
         force_engine = None
         if req.engine_mode == "edge":
@@ -411,8 +436,8 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
             force_engine = req.engine_mode
 
         if char:
-            _, engine_used, notice = await apply_character_rvc_if_available(
-                base_audio_path=raw_mp3,
+            _, engine_used, rvc_notice = await apply_character_rvc_if_available(
+                base_audio_path=stage1_audio,
                 output_wav_path=converted_wav,
                 character=char,
                 pitch_shift=req.rvc_pitch,
@@ -420,10 +445,16 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
                 protect=req.protect,
                 force_engine=force_engine,
             )
+            if rvc_notice:
+                notices.append(rvc_notice)
         else:
-            decode_to_wav(raw_mp3, converted_wav, sample_rate=40000, mono=True)
+            decode_to_wav(stage1_audio, converted_wav, sample_rate=40000, mono=True)
             engine_used = "edge-tts"
-            notice = None
+
+        if engine_used == "edge-tts" and reader_used == "gemini":
+            engine_used = "gemini-tts"
+        elif reader_used == "gemini" and engine_used != "edge-tts":
+            engine_used = f"gemini+{engine_used}"
 
         _, duration = encode_output_audio(
             converted_wav,
@@ -447,7 +478,7 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
             "character_id": char["id"] if char else "direct",
             "character_name": char["name"] if char else voice,
             "text": req.text.strip(),
-            "voice": voice,
+            "voice": gemini_voice if reader_used == "gemini" else voice,
             "engine_used": engine_used,
             "format": fmt,
             "duration": round(duration, 2),
@@ -459,7 +490,7 @@ async def api_synthesize(req: SynthesizeRequest) -> dict[str, Any]:
         }
     )
 
-    return {"take": take, "srt_preview": srt_content, "notice": notice}
+    return {"take": take, "srt_preview": srt_content, "notice": " | ".join(notices) if notices else None}
 
 
 @app.post("/api/dialog/render")
@@ -483,23 +514,31 @@ async def api_render_dialog(req: DialogRenderRequest) -> dict[str, Any]:
             if not char:
                 raise HTTPException(status_code=404, detail=f"Line {idx + 1}: character '{line.character_id}' not found.")
 
-            raw_mp3 = tmp_dir / f"line_{idx:03d}.mp3"
+            line_dir = tmp_dir / f"line_{idx:03d}"
+            line_dir.mkdir(parents=True, exist_ok=True)
             seg_wav = tmp_dir / f"line_{idx:03d}.wav"
 
-            await synthesize_edge_tts(
+            stage1_audio, _, reader_used, r_notice = await synthesize_stage1_speech(
                 text=line.text,
-                voice=char["base_voice"],
-                output_mp3=raw_mp3,
-                rate=line.rate or char.get("rate", "+0%"),
-                pitch=char.get("edge_pitch", "+0Hz"),
+                tmp_dir=line_dir,
+                provider=char.get("tts_provider", "edge"),
+                edge_voice=char["base_voice"],
+                edge_rate=line.rate or char.get("rate", "+0%"),
+                edge_pitch=char.get("edge_pitch", "+0Hz"),
+                gemini_voice=char.get("gemini_voice", "Aoede"),
+                style_prompt=char.get("tts_style", ""),
             )
+            if r_notice and r_notice not in notices:
+                notices.append(r_notice)
 
             _, engine_used, notice = await apply_character_rvc_if_available(
-                base_audio_path=raw_mp3,
+                base_audio_path=stage1_audio,
                 output_wav_path=seg_wav,
                 character=char,
                 pitch_shift=line.rvc_pitch,
             )
+            if engine_used == "edge-tts" and reader_used == "gemini":
+                engine_used = "gemini-tts"
             engines_used.add(engine_used)
             if notice and notice not in notices:
                 notices.append(notice)
@@ -662,22 +701,24 @@ async def openai_audio_speech(req: OpenAISpeechRequest) -> Response:
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        raw_mp3 = tmp_dir / "raw.mp3"
         conv_wav = tmp_dir / "conv.wav"
         out_path = tmp_dir / f"speech.{fmt}"
 
-        await synthesize_edge_tts(
+        stage1_audio, _, _, _ = await synthesize_stage1_speech(
             text=req.input,
-            voice=voice,
-            output_mp3=raw_mp3,
-            rate=rate,
-            pitch=char.get("edge_pitch", "+0Hz") if char else "+0Hz",
+            tmp_dir=tmp_dir,
+            provider=char.get("tts_provider", "edge") if char else "edge",
+            edge_voice=voice,
+            edge_rate=rate,
+            edge_pitch=char.get("edge_pitch", "+0Hz") if char else "+0Hz",
+            gemini_voice=char.get("gemini_voice", "Aoede") if char else "Aoede",
+            style_prompt=char.get("tts_style", "") if char else "",
         )
 
         if char:
-            await apply_character_rvc_if_available(raw_mp3, conv_wav, char)
+            await apply_character_rvc_if_available(stage1_audio, conv_wav, char)
         else:
-            decode_to_wav(raw_mp3, conv_wav, sample_rate=40000, mono=True)
+            decode_to_wav(stage1_audio, conv_wav, sample_rate=40000, mono=True)
 
         encode_output_audio(conv_wav, out_path, fmt=fmt, normalize=True)
         payload = out_path.read_bytes()

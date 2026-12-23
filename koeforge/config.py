@@ -36,6 +36,13 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "require_api_key_local": False,
     "ui_language": "id",  # id | en | ja
     "rvc_idle_unload_seconds": 180,  # auto-free local RVC RAM after 3 min idle (0 = keep loaded)
+    "gemini_api_key": "",
+    "gemini_tts_model": "gemini-2.5-flash-preview-tts",
+    "pronunciation_dict": {
+        "KoeForge": "Koeforj",
+        "RVC": "Ar Vi Si",
+        "TTS": "Ti Ti Es",
+    },
 }
 
 

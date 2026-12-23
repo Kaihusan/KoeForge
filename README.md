@@ -19,6 +19,7 @@
 4. Pilih karakter di sebelah kiri → ketik kalimat → klik **`Buat suara`** → klik **`Unduh Audio`** (atau **`Unduh SRT`** untuk subtitle).
 
 > **Bisa ganti bahasa tampilan?** Klik **`ID`**, **`EN`**, atau **`日本語`** di pojok kanan atas aplikasi.
+> **Ingin pelafalan lebih ekspresif & natural daripada Edge-TTS?** Di tab **`Panduan & API`** → kotak **`3. Gemini TTS & Kamus Ejaan Kustom`**, tempel API key gratis dari `aistudio.google.com/apikey` lalu ganti **Provider pembaca** di panel kanan ke **`Gemini TTS`** (otomatis fallback ke Edge-TTS jika limit harian habis). Kamu juga bisa menambahkan **Kamus Ejaan Kustom** (`KoeForge = Koeforj`) agar kata asing tidak pernah salah baca!
 
 ---
 

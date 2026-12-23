@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.4.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.5.0" />
 </head>
 <body>
   <div class="console-shell">
@@ -239,7 +239,41 @@
           <div class="info-block public-block">
             <div class="api-head">
               <div class="public-title-row">
-                <h3 data-i18n="public_title">3. API untuk luar PC (HP / Bot / AI Cloud)</h3>
+                <h3 data-i18n="gemini_card_title">3. Gemini TTS &amp; Kamus Ejaan Kustom</h3>
+                <span class="badge" id="geminiStatusBadge">Belum diisi</span>
+              </div>
+              <a class="btn btn-subtle btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="btn_get_gemini_key">Ambil API Key Gratis</a>
+            </div>
+            <p class="muted small" data-i18n="gemini_card_desc">Gemini TTS jauh lebih natural &amp; ekspresif untuk Bahasa Indonesia/Jepang/Inggris (otomatis kembali ke Edge-TTS jika kuota harian habis). Kamus ejaan berlaku untuk semua provider.</p>
+
+            <div class="form-grid-2 public-fields">
+              <div class="form-row">
+                <label for="settingGeminiKey" data-i18n="label_gemini_key">Google AI Studio API Key (opsional)</label>
+                <input type="password" id="settingGeminiKey" placeholder="AIzaSy..." />
+              </div>
+              <div class="form-row">
+                <label for="settingGeminiModel" data-i18n="label_gemini_model">Model Gemini TTS</label>
+                <select id="settingGeminiModel">
+                  <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts (Cepat · Free Tier)</option>
+                  <option value="gemini-2.5-pro-preview-tts">gemini-2.5-pro-preview-tts (Studio Pro)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-top:10px">
+              <label for="settingPronDict" data-i18n="label_pron_dict">Kamus Ejaan Kustom (1 baris: kata = cara baca)</label>
+              <textarea id="settingPronDict" class="pron-textarea mono" rows="4" placeholder="KoeForge = Koeforj&#10;RVC = Ar Vi Si&#10;TTS = Ti Ti Es"></textarea>
+            </div>
+            <div style="margin-top:10px">
+              <button class="btn btn-primary btn-sm" id="btnSaveGeminiPron" data-i18n="btn_save_gemini">Simpan Gemini &amp; Kamus</button>
+              <span class="mono save-feedback" id="geminiFeedback"></span>
+            </div>
+          </div>
+
+          <div class="info-block public-block">
+            <div class="api-head">
+              <div class="public-title-row">
+                <h3 data-i18n="public_title">4. API untuk luar PC (HP / Bot / AI Cloud)</h3>
                 <span class="badge" id="publicTunnelBadge">Offline</span>
               </div>
               <button class="btn btn-primary btn-sm" id="btnToggleTunnel">Start Public Tunnel</button>
@@ -297,29 +331,51 @@
           </div>
 
           <div class="tuning-block-head">
-            <span class="tuning-block-title" data-i18n="sec_reader_title">1. Pembaca Teks (Edge-TTS)</span>
+            <span class="tuning-block-title" data-i18n="sec_reader_title">1. Pembaca Teks (Edge / Gemini)</span>
           </div>
 
           <div class="control-group">
-            <label for="tuneBaseVoice" data-i18n="label_base_voice">Bahasa &amp; aktor pembaca</label>
-            <select id="tuneBaseVoice"></select>
-            <span class="field-tip" data-i18n="tip_base_voice">Menentukan bahasa &amp; pelafalan (bukan suara akhir jika model .pth aktif).</span>
+            <label for="tuneTtsProvider" data-i18n="label_tts_provider">Provider pembaca</label>
+            <select id="tuneTtsProvider">
+              <option value="edge" data-i18n="opt_prov_edge">Edge-TTS (Gratis tanpa key)</option>
+              <option value="gemini" data-i18n="opt_prov_gemini">Gemini TTS (Ekspresif · ID/JP/EN)</option>
+            </select>
           </div>
 
-          <div class="control-group">
-            <div class="label-row">
-              <label for="tuneSpeed" data-i18n="label_speed">Kecepatan bicara</label>
-              <span class="mono" id="valSpeed">+0%</span>
+          <div id="edgeVoiceControls">
+            <div class="control-group">
+              <label for="tuneBaseVoice" data-i18n="label_base_voice">Bahasa &amp; aktor pembaca</label>
+              <select id="tuneBaseVoice"></select>
+              <span class="field-tip" data-i18n="tip_base_voice">Menentukan bahasa &amp; pelafalan (bukan suara akhir jika model .pth aktif).</span>
             </div>
-            <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
+
+            <div class="control-group">
+              <div class="label-row">
+                <label for="tuneSpeed" data-i18n="label_speed">Kecepatan bicara</label>
+                <span class="mono" id="valSpeed">+0%</span>
+              </div>
+              <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
+            </div>
+
+            <div class="control-group">
+              <div class="label-row">
+                <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada pembaca dasar</label>
+                <span class="mono" id="valEdgePitch">+0Hz</span>
+              </div>
+              <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
+            </div>
           </div>
 
-          <div class="control-group">
-            <div class="label-row">
-              <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada pembaca dasar</label>
-              <span class="mono" id="valEdgePitch">+0Hz</span>
+          <div id="geminiVoiceControls" hidden>
+            <div class="control-group">
+              <label for="tuneGeminiVoice" data-i18n="label_gemini_voice">Suara pembaca Gemini</label>
+              <select id="tuneGeminiVoice"></select>
+              <span class="field-tip" data-i18n="tip_gemini_voice">Otomatis mendukung ID/JP/EN natural. Auto-fallback ke Edge jika key belum diisi atau limit.</span>
             </div>
-            <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
+            <div class="control-group">
+              <label for="tuneTtsStyle" data-i18n="label_tts_style">Gaya bicara / ekspresi (opsional)</label>
+              <input type="text" id="tuneTtsStyle" placeholder="mis. Bicara santai, ceria, dan ekspresif" />
+            </div>
           </div>
 
           <div class="divider"></div>
@@ -454,6 +510,6 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="/static/app.js?v=1.4.0"></script>
+  <script src="/static/app.js?v=1.5.0"></script>
 </body>
 </html>
