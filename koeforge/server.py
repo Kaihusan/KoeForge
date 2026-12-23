@@ -219,9 +219,66 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "version": __version__,
         "rvc": get_rvc_runtime_status(),
+        "local_mms_ready": is_local_tts_available(),
         "gemini_configured": bool((settings.get("gemini_api_key") or "").strip()),
         "characters_count": len(list_characters()),
         "takes_count": len(list_takes()),
+    }
+
+
+@app.get("/api/system/status")
+async def api_system_status() -> dict[str, Any]:
+    """Live honest status of all local & cloud components for the UI status strip."""
+    import httpx
+
+    settings = load_settings()
+    rvc = get_rvc_runtime_status()
+    colab_url = (settings.get("remote_worker_url") or "").strip().rstrip("/")
+    colab_online = False
+    if colab_url:
+        try:
+            async with httpx.AsyncClient(timeout=2.5) as client:
+                resp = await client.get(f"{colab_url}/health")
+                colab_online = resp.status_code == 200
+        except Exception:
+            colab_online = False
+
+    mode = (settings.get("rvc_mode") or "auto").lower()
+    if mode == "off":
+        active_compute = "off"
+    elif mode == "local":
+        active_compute = rvc["device"] if rvc["local_ready"] else "missing"
+    elif mode == "remote":
+        active_compute = "cloud" if colab_url else "missing"
+    else:  # auto
+        if colab_url and colab_online:
+            active_compute = "cloud"
+        elif rvc["local_ready"]:
+            active_compute = rvc["device"]
+        elif colab_url:
+            active_compute = "cloud-offline"
+        else:
+            active_compute = "missing"
+
+    return {
+        "rvc_mode": mode,
+        "active_compute": active_compute,
+        "local_rvc": {
+            "installed": rvc["local_ready"],
+            "device": rvc["device"],
+            "pitch": rvc["pitch_engine"],
+        },
+        "local_mms": {
+            "installed": is_local_tts_available(),
+        },
+        "colab_cloud": {
+            "configured": bool(colab_url),
+            "online": colab_online,
+            "url": colab_url,
+        },
+        "gemini_tts": {
+            "configured": bool((settings.get("gemini_api_key") or "").strip()),
+        },
     }
 
 

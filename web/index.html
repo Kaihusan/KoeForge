@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.0.0" />
 </head>
 <body>
   <div class="console-shell">
@@ -23,7 +23,7 @@
         <button class="tab-btn is-active" data-tab="studio" data-i18n="tab_studio" role="tab" aria-selected="true">Studio Suara</button>
         <button class="tab-btn" data-tab="dialog" data-i18n="tab_dialog" role="tab" aria-selected="false">Dialog</button>
         <button class="tab-btn" data-tab="v2v" data-i18n="tab_v2v" role="tab" aria-selected="false">Ubah Suara</button>
-        <button class="tab-btn" data-tab="colab" data-i18n="tab_colab" role="tab" aria-selected="false">Panduan &amp; API</button>
+        <button class="tab-btn" data-tab="colab" data-i18n="tab_colab" role="tab" aria-selected="false">Pengaturan &amp; API</button>
       </nav>
 
       <div class="topbar-right">
@@ -33,15 +33,15 @@
           <button class="lang-btn" data-ui-lang="ja" title="日本語">日本語</button>
         </div>
 
-        <div class="runtime-status" id="runtimeStatus" title="Engine status">
+        <button class="runtime-status" id="runtimeStatus" title="Klik untuk ubah CPU Lokal / Colab Cloud">
           <span class="signal-dot" id="signalDot"></span>
-          <span class="status-text" id="runtimeText">Connecting…</span>
-        </div>
+          <span class="status-text" id="runtimeText">Memuat…</span>
+        </button>
       </div>
     </header>
 
-    <!-- Main 3-Column Workstation -->
-    <main class="workstation">
+    <!-- Main Workstation -->
+    <main class="workstation" id="workstation">
       <!-- Left Rail: Character Bank -->
       <aside class="rail rail-left">
         <div class="rail-header">
@@ -73,18 +73,18 @@
               <div>
                 <div class="active-char-title">
                   <h1 id="activeCharName">Sora</h1>
-                  <span class="badge" id="activeCharEngine">Edge TTS</span>
+                  <span class="badge" id="activeCharEngine">Edge</span>
                   <span class="badge badge-lang" id="activeCharLang">ID</span>
                 </div>
-                <p class="active-char-sub" id="activeCharTagline">Narator &amp; Karakter Santai (Indonesia)</p>
+                <p class="active-char-sub" id="activeCharTagline">Narator &amp; Karakter Santai</p>
               </div>
             </div>
-            <button class="btn btn-subtle btn-sm" id="btnEditActiveChar" data-i18n="btn_edit_char">Edit &amp; Muat .pth</button>
+            <button class="btn btn-subtle btn-sm" id="btnEditActiveChar" data-i18n="btn_edit_char">Edit &amp; .pth</button>
           </div>
 
           <div class="composer-box">
             <div class="composer-toolbar">
-              <span class="composer-hint" data-i18n="composer_hint">Ketik naskah bahasa Indonesia, Jepang, atau Inggris</span>
+              <span class="composer-hint" data-i18n="composer_hint">Ketik teks (ID / JP / EN)</span>
               <div class="sample-pills">
                 <button class="pill-btn" data-sample="id" data-i18n="sample_id">Contoh ID</button>
                 <button class="pill-btn" data-sample="ja" data-i18n="sample_jp">Contoh JP</button>
@@ -94,7 +94,7 @@
             <textarea
               id="scriptInput"
               rows="6"
-              placeholder="Ketik dialog atau narasi karakter di sini... (Ctrl+Enter untuk langsung buat suara)"
+              placeholder="Ketik dialog di sini… (Ctrl+Enter)"
             >Halo semuanya! Selamat datang di KoeForge, studio suara karakter open-source gratis yang jalan langsung di PC kamu.</textarea>
             <div class="composer-footer">
               <span class="char-counter mono" id="charCounter">0 chars</span>
@@ -108,19 +108,19 @@
           <div class="monitor-deck">
             <div class="monitor-top">
               <div class="monitor-info">
-                <span class="monitor-title" id="monitorTitle" data-i18n="monitor_title">Pemutar hasil audio</span>
-                <span class="monitor-meta mono" id="monitorMeta" data-i18n="monitor_ready">Siap — klik Buat suara untuk mendengar hasilnya</span>
+                <span class="monitor-title" id="monitorTitle" data-i18n="monitor_title">Hasil audio</span>
+                <span class="monitor-meta mono" id="monitorMeta" data-i18n="monitor_ready">Siap</span>
               </div>
               <div class="monitor-downloads">
-                <button class="btn btn-subtle btn-sm" id="btnToggleSrt" data-i18n="btn_preview_srt" disabled>Lihat SRT</button>
+                <button class="btn btn-subtle btn-sm" id="btnToggleSrt" data-i18n="btn_preview_srt" disabled>SRT</button>
                 <a class="btn btn-subtle btn-sm is-disabled" id="btnDownloadSrt" data-i18n="btn_dl_srt" download>Unduh SRT</a>
                 <a class="btn btn-subtle btn-sm is-disabled" id="btnDownloadAudio" data-i18n="btn_dl_audio" download>Unduh Audio</a>
               </div>
             </div>
 
             <div class="waveform-well">
-              <canvas id="waveformCanvas" height="92"></canvas>
-              <div class="waveform-overlay" id="waveformEmpty" data-i18n="waveform_empty">Gelombang audio akan muncul di sini</div>
+              <canvas id="waveformCanvas" height="86"></canvas>
+              <div class="waveform-overlay" id="waveformEmpty" data-i18n="waveform_empty">Audio waveform</div>
             </div>
 
             <div class="transport-bar">
@@ -138,13 +138,13 @@
         <div class="workspace-panel" id="panel-dialog">
           <div class="section-head">
             <div>
-              <h1 data-i18n="dialog_title">Percakapan multi-karakter</h1>
-              <p data-i18n="dialog_desc">Susun dialog 2 karakter atau lebih dengan jeda otomatis, lalu gabungkan jadi 1 file audio + subtitle SRT.</p>
+              <h1 data-i18n="dialog_title">Dialog multi-karakter</h1>
+              <p data-i18n="dialog_desc">Gabungkan beberapa karakter ke 1 audio + SRT.</p>
             </div>
             <div class="head-controls">
-              <input type="text" id="sceneTitle" class="input-inline" value="Episode 01 — Intro" placeholder="Judul adegan" />
-              <button class="btn btn-subtle" id="btnAddDialogLine" data-i18n="btn_add_line">+ Tambah baris</button>
-              <button class="btn btn-primary" id="btnRenderScene" data-i18n="btn_render_scene">Gabungkan audio</button>
+              <input type="text" id="sceneTitle" class="input-inline" value="Episode 01 — Intro" placeholder="Judul" />
+              <button class="btn btn-subtle" id="btnAddDialogLine" data-i18n="btn_add_line">+ Baris</button>
+              <button class="btn btn-primary" id="btnRenderScene" data-i18n="btn_render_scene">Gabungkan</button>
             </div>
           </div>
 
@@ -153,7 +153,7 @@
           <div class="dialog-options">
             <label class="checkbox-label">
               <input type="checkbox" id="dialogIncludeSpeaker" checked />
-              <span data-i18n="dialog_include_speaker">Tampilkan nama karakter di subtitle SRT</span>
+              <span data-i18n="dialog_include_speaker">Sertakan nama karakter di SRT</span>
             </label>
             <span class="mono" id="dialogStatus"></span>
           </div>
@@ -163,15 +163,14 @@
         <div class="workspace-panel" id="panel-v2v">
           <div class="section-head">
             <div>
-              <h1 data-i18n="v2v_title">Ubah suara sendiri jadi karakter</h1>
-              <p data-i18n="v2v_desc">Rekam suaramu lewat mic atau pilih file audio, lalu ubah warna suaranya menjadi karakter RVC yang sedang dipilih.</p>
+              <h1 data-i18n="v2v_title">Ubah suara jadi karakter</h1>
+              <p data-i18n="v2v_desc">Rekam mic atau upload audio untuk dikonversi ke model .pth.</p>
             </div>
           </div>
 
           <div class="v2v-grid">
             <div class="v2v-card">
-              <h3 data-i18n="v2v_rec_title">1. Rekam dari mikrofon</h3>
-              <p class="muted" data-i18n="v2v_rec_desc">Gaya bicara dan ekspresimu akan diikuti oleh suara karakter.</p>
+              <h3 data-i18n="v2v_rec_title">1. Rekam mikrofon</h3>
               <div class="v2v-controls">
                 <button class="btn btn-danger" id="btnRecordMic" data-i18n="btn_start_rec">Mulai rekam</button>
                 <span class="mono" id="micTimer">00:00</span>
@@ -181,259 +180,261 @@
 
             <div class="v2v-card">
               <h3 data-i18n="v2v_file_title">2. Atau pilih file audio</h3>
-              <p class="muted" data-i18n="v2v_file_desc">Bisa WAV, MP3, OGG, WEBM, atau M4A.</p>
               <input type="file" id="v2vFileInput" accept="audio/*" class="file-input" />
               <div class="v2v-target">
-                <span data-i18n="v2v_target_label">Karakter tujuan:</span> <strong id="v2vCharName">Sora</strong>
+                <span data-i18n="v2v_target_label">Target:</span> <strong id="v2vCharName">Sora</strong>
               </div>
-              <button class="btn btn-primary" id="btnRunV2V" data-i18n="btn_run_v2v">Ubah ke suara karakter</button>
+              <button class="btn btn-primary" id="btnRunV2V" data-i18n="btn_run_v2v">Konversi suara</button>
             </div>
           </div>
-          <p class="muted v2v-note" data-i18n="v2v_note">Tips: Fitur ini butuh karakter yang sudah memiliki model .pth hasil latihan Colab.</p>
         </div>
 
-        <!-- TAB 4: Simple Beginner Guide & API -->
-        <div class="workspace-panel" id="panel-colab">
-          <div class="section-head">
-            <div>
-              <h1 data-i18n="guide_title">Panduan cepat &amp; akses API</h1>
-              <p data-i18n="guide_desc">Ikuti langkah simpel di bawah untuk melatih suara karakter gratis atau menghubungkan KoeForge ke aplikasi/AI di luar PC.</p>
+        <!-- TAB 4: Minimalist Settings & API -->
+        <div class="workspace-panel panel-wide" id="panel-colab">
+          <!-- 4 Honest System Status Cards -->
+          <div class="status-strip-head">
+            <h1 data-i18n="settings_title">Pengaturan &amp; API</h1>
+            <button class="btn btn-subtle btn-sm" id="btnRefreshStatus" data-i18n="btn_refresh_status">↻ Cek status</button>
+          </div>
+
+          <div class="status-grid" id="statusGrid">
+            <div class="status-card" id="cardLocalRvc">
+              <span class="st-dot" id="dotLocalRvc"></span>
+              <div>
+                <div class="st-label" data-i18n="st_local_rvc">RVC Lokal (CPU)</div>
+                <div class="st-val mono" id="valLocalRvc">…</div>
+              </div>
+            </div>
+            <div class="status-card" id="cardLocalMms">
+              <span class="st-dot" id="dotLocalMms"></span>
+              <div>
+                <div class="st-label" data-i18n="st_local_mms">Local Indo (MMS)</div>
+                <div class="st-val mono" id="valLocalMms">…</div>
+              </div>
+            </div>
+            <div class="status-card" id="cardColab">
+              <span class="st-dot" id="dotColab"></span>
+              <div>
+                <div class="st-label" data-i18n="st_colab">Colab Cloud</div>
+                <div class="st-val mono" id="valColab">…</div>
+              </div>
+            </div>
+            <div class="status-card" id="cardGemini">
+              <span class="st-dot" id="dotGemini"></span>
+              <div>
+                <div class="st-label" data-i18n="st_gemini">Gemini TTS</div>
+                <div class="st-val mono" id="valGemini">…</div>
+              </div>
             </div>
           </div>
 
-          <div class="colab-grid">
+          <!-- Compact Sub-Tabs -->
+          <div class="sub-tabs" id="settingsSubTabs">
+            <button class="sub-tab is-active" data-subtab="engine" data-i18n="sub_engine">Mesin &amp; Colab</button>
+            <button class="sub-tab" data-subtab="public" data-i18n="sub_public">API Publik</button>
+            <button class="sub-tab" data-subtab="gemini" data-i18n="sub_gemini">Gemini &amp; Kamus</button>
+          </div>
+
+          <!-- Sub-Tab 1: Compute Engine & Colab -->
+          <div class="sub-panel is-active" id="sub-engine">
             <div class="info-block">
-              <h3 data-i18n="guide_step1_title">1. Latih suara karakter gratis (Colab)</h3>
-              <ol class="step-list" id="guideColabSteps"></ol>
-              <div class="guide-actions">
-                <a class="btn btn-primary btn-sm" href="https://colab.research.google.com/github/Kaihusan/KoeForge/blob/main/colab/KoeForge_Character_Trainer.ipynb" target="_blank" rel="noopener" data-i18n="btn_open_trainer">Buka Colab Trainer</a>
-                <a class="btn btn-subtle btn-sm" href="https://colab.research.google.com/github/Kaihusan/KoeForge/blob/main/colab/KoeForge_Remote_GPU_Worker.ipynb" target="_blank" rel="noopener" data-i18n="btn_open_worker">Buka Colab GPU Worker</a>
+              <div class="block-label" data-i18n="pick_compute_label">Pilih tempat proses suara karakter (.pth)</div>
+              <div class="compute-picker" id="computePicker">
+                <button class="compute-opt" data-mode="local" id="optModeLocal">
+                  <strong data-i18n="mode_cpu_title">CPU Lokal</strong>
+                  <span data-i18n="mode_cpu_sub">Offline di PC sendiri</span>
+                </button>
+                <button class="compute-opt" data-mode="remote" id="optModeRemote">
+                  <strong data-i18n="mode_cloud_title">Colab Cloud</strong>
+                  <span data-i18n="mode_cloud_sub">GPU T4 gratis via URL</span>
+                </button>
+                <button class="compute-opt" data-mode="off" id="optModeOff">
+                  <strong data-i18n="mode_edge_title">Edge Cepat</strong>
+                  <span data-i18n="mode_edge_sub">Tanpa RVC (.pth)</span>
+                </button>
               </div>
-            </div>
+              <select id="settingRvcMode" hidden>
+                <option value="local">local</option>
+                <option value="remote">remote</option>
+                <option value="auto">auto</option>
+                <option value="off">off</option>
+              </select>
 
-            <div class="info-block">
-              <h3 data-i18n="guide_step2_title">2. Pilih mesin suara RVC</h3>
-              <p class="muted small" data-i18n="guide_step2_desc">Untuk PC tanpa GPU NVIDIA: tempel URL dari Colab GPU Worker di sini agar konversi suara cepat (&lt; 1 detik), atau pasang mode CPU lokal via INSTALL-LOCAL-RVC.bat.</p>
-              <div class="form-row">
-                <label for="settingRvcMode" data-i18n="label_rvc_mode">Mode mesin RVC</label>
-                <select id="settingRvcMode">
-                  <option value="auto" data-i18n="opt_rvc_auto">Otomatis (Colab GPU jika diisi, lalu Lokal)</option>
-                  <option value="local" data-i18n="opt_rvc_local">Lokal saja (CPU / NVIDIA GPU)</option>
-                  <option value="remote" data-i18n="opt_rvc_remote">Colab GPU Worker saja</option>
-                  <option value="off" data-i18n="opt_rvc_off">Edge-TTS saja (paling cepat)</option>
-                </select>
-              </div>
-              <div class="form-row">
-                <label for="settingWorkerUrl" data-i18n="label_worker_url">URL Colab GPU Worker (opsional)</label>
-                <input type="url" id="settingWorkerUrl" placeholder="https://xxxx.trycloudflare.com" />
-              </div>
-              <div class="form-row">
-                <label for="settingWorkerToken" data-i18n="label_worker_token">Token Colab Worker (opsional)</label>
-                <input type="password" id="settingWorkerToken" placeholder="Paste WORKER_TOKEN dari Colab" />
-              </div>
-              <button class="btn btn-primary btn-sm" id="btnSaveSettings" data-i18n="btn_save_settings">Simpan pengaturan</button>
-              <span class="mono save-feedback" id="settingsFeedback"></span>
-            </div>
-          </div>
-
-          <div class="info-block public-block">
-            <div class="api-head">
-              <div class="public-title-row">
-                <h3 data-i18n="gemini_card_title">3. Gemini TTS &amp; Kamus Ejaan Kustom</h3>
-                <span class="badge" id="geminiStatusBadge">Belum diisi</span>
-              </div>
-              <a class="btn btn-subtle btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="btn_get_gemini_key">Ambil API Key Gratis</a>
-            </div>
-            <p class="muted small" data-i18n="gemini_card_desc">Gemini TTS jauh lebih natural &amp; ekspresif untuk Bahasa Indonesia/Jepang/Inggris (otomatis kembali ke Edge-TTS jika kuota harian habis). Kamus ejaan berlaku untuk semua provider.</p>
-
-            <div class="form-grid-2 public-fields">
-              <div class="form-row">
-                <label for="settingGeminiKey" data-i18n="label_gemini_key">Google AI Studio API Key (opsional)</label>
-                <input type="password" id="settingGeminiKey" placeholder="AIzaSy..." />
-              </div>
-              <div class="form-row">
-                <label for="settingGeminiModel" data-i18n="label_gemini_model">Model Gemini TTS</label>
-                <select id="settingGeminiModel">
-                  <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts (Cepat · Free Tier)</option>
-                  <option value="gemini-2.5-pro-preview-tts">gemini-2.5-pro-preview-tts (Studio Pro)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row" style="margin-top:10px">
-              <label for="settingPronDict" data-i18n="label_pron_dict">Kamus Ejaan Kustom (1 baris: kata = cara baca)</label>
-              <textarea id="settingPronDict" class="pron-textarea mono" rows="4" placeholder="KoeForge = Koeforj&#10;RVC = Ar Vi Si&#10;TTS = Ti Ti Es"></textarea>
-            </div>
-            <div style="margin-top:10px">
-              <button class="btn btn-primary btn-sm" id="btnSaveGeminiPron" data-i18n="btn_save_gemini">Simpan Gemini &amp; Kamus</button>
-              <span class="mono save-feedback" id="geminiFeedback"></span>
-            </div>
-          </div>
-
-          <div class="info-block public-block">
-            <div class="api-head">
-              <div class="public-title-row">
-                <h3 data-i18n="public_title">4. API untuk luar PC (HP / Bot / AI Cloud)</h3>
-                <span class="badge" id="publicTunnelBadge">Offline</span>
-              </div>
-              <button class="btn btn-primary btn-sm" id="btnToggleTunnel">Start Public Tunnel</button>
-            </div>
-            <p class="muted small" data-i18n="public_desc">Klik tombol di atas untuk mendapat alamat URL publik gratis. Aman: orang luar hanya bisa memanggil TTS jika punya Secret API Key, tidak bisa membuka menu Studio atau mengubah karakter kamu.</p>
-
-            <div class="form-grid-2 public-fields">
-              <div class="form-row">
-                <label for="publicBaseUrl" data-i18n="label_public_url">Alamat API Publik (Base URL)</label>
-                <div class="input-copy-row">
-                  <input type="text" id="publicBaseUrl" class="mono" readonly placeholder="Klik Nyalakan Tunnel untuk dapat URL..." />
-                  <button class="btn btn-subtle btn-sm" id="btnCopyPublicUrl" data-i18n="btn_copy" disabled>Salin</button>
+              <div class="colab-fields-wrap" id="colabFieldsWrap">
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label for="settingWorkerUrl" data-i18n="label_worker_url">URL Colab Worker</label>
+                    <input type="url" id="settingWorkerUrl" placeholder="https://xxxx.trycloudflare.com" />
+                  </div>
+                  <div class="form-row">
+                    <label for="settingWorkerToken" data-i18n="label_worker_token">Token Worker</label>
+                    <input type="password" id="settingWorkerToken" placeholder="WORKER_TOKEN" />
+                  </div>
                 </div>
-              </div>
-              <div class="form-row">
-                <label for="publicApiKey" data-i18n="label_api_key">Secret API Key (Wajib untuk akses luar)</label>
-                <div class="input-copy-row">
-                  <input type="text" id="publicApiKey" class="mono" readonly />
-                  <button class="btn btn-subtle btn-sm" id="btnCopyApiKey" data-i18n="btn_copy">Salin</button>
-                  <button class="btn btn-subtle btn-sm" id="btnRotateApiKey" data-i18n="btn_rotate">Ganti</button>
+                <div class="row-actions">
+                  <button class="btn btn-primary btn-sm" id="btnSaveSettings" data-i18n="btn_save_colab">Simpan URL Colab</button>
+                  <span class="mono save-feedback" id="settingsFeedback"></span>
                 </div>
               </div>
             </div>
+
+            <div class="info-block colab-links-bar">
+              <div>
+                <strong data-i18n="colab_shortcuts_title">Google Colab (Gratis GPU T4)</strong>
+                <span class="muted small" data-i18n="colab_shortcuts_sub">Upload 3–10 menit audio → dapat file .koeforge.zip → Import ZIP di panel kiri.</span>
+              </div>
+              <div class="row-actions">
+                <a class="btn btn-primary btn-sm" href="https://colab.research.google.com/github/Kaihusan/KoeForge/blob/main/colab/KoeForge_Character_Trainer.ipynb" target="_blank" rel="noopener" data-i18n="btn_open_trainer">Latih Karakter</a>
+                <a class="btn btn-subtle btn-sm" href="https://colab.research.google.com/github/Kaihusan/KoeForge/blob/main/colab/KoeForge_Remote_GPU_Worker.ipynb" target="_blank" rel="noopener" data-i18n="btn_open_worker">GPU Worker</a>
+              </div>
+            </div>
           </div>
 
-          <div class="info-block api-block">
-            <div class="api-head">
-              <h3 data-i18n="snippet_title">4. Contoh kode sambung ke AI (OpenAI SDK)</h3>
-              <button class="btn btn-subtle btn-sm" id="btnCopyApi" data-i18n="btn_copy_snippet">Salin kode Python</button>
+          <!-- Sub-Tab 2: Public API -->
+          <div class="sub-panel" id="sub-public">
+            <div class="info-block">
+              <div class="api-head">
+                <div class="public-title-row">
+                  <h3 data-i18n="public_title">API untuk luar PC (Discord / HP / Bot)</h3>
+                  <span class="badge" id="publicTunnelBadge">Offline</span>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btnToggleTunnel">Nyalakan Tunnel Publik</button>
+              </div>
+
+              <div class="form-grid-2 public-fields">
+                <div class="form-row">
+                  <label for="publicBaseUrl" data-i18n="label_public_url">Base URL (OpenAI-Compatible)</label>
+                  <div class="input-copy-row">
+                    <input type="text" id="publicBaseUrl" class="mono" readonly placeholder="Klik Nyalakan Tunnel…" />
+                    <button class="btn btn-subtle btn-sm" id="btnCopyPublicUrl" data-i18n="btn_copy" disabled>Salin</button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label for="publicApiKey" data-i18n="label_api_key">Secret API Key</label>
+                  <div class="input-copy-row">
+                    <input type="text" id="publicApiKey" class="mono" readonly />
+                    <button class="btn btn-subtle btn-sm" id="btnCopyApiKey" data-i18n="btn_copy">Salin</button>
+                    <button class="btn btn-subtle btn-sm" id="btnRotateApiKey" data-i18n="btn_rotate">Ganti</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <p class="muted small" data-i18n="snippet_desc">Kode ini otomatis menyesuaikan karakter yang sedang dipilih serta URL Lokal / Publik yang aktif.</p>
-            <pre class="code-box mono" id="apiSnippet"></pre>
+
+            <div class="info-block" style="margin-top:12px">
+              <div class="api-head">
+                <h3 data-i18n="snippet_title">Contoh Python (OpenAI SDK)</h3>
+                <button class="btn btn-subtle btn-sm" id="btnCopyApi" data-i18n="btn_copy_snippet">Salin kode</button>
+              </div>
+              <pre class="code-box mono" id="apiSnippet"></pre>
+            </div>
+          </div>
+
+          <!-- Sub-Tab 3: Gemini & Dictionary -->
+          <div class="sub-panel" id="sub-gemini">
+            <div class="info-block">
+              <div class="api-head">
+                <div class="public-title-row">
+                  <h3 data-i18n="gemini_card_title">Gemini TTS &amp; Kamus Ejaan</h3>
+                  <span class="badge" id="geminiStatusBadge">Kosong</span>
+                </div>
+                <a class="btn btn-subtle btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="btn_get_gemini_key">Ambil API Key Gratis</a>
+              </div>
+
+              <div class="form-grid-2 public-fields">
+                <div class="form-row">
+                  <label for="settingGeminiKey" data-i18n="label_gemini_key">Google AI Studio Key</label>
+                  <input type="password" id="settingGeminiKey" placeholder="AIzaSy..." />
+                </div>
+                <div class="form-row">
+                  <label for="settingGeminiModel" data-i18n="label_gemini_model">Model</label>
+                  <select id="settingGeminiModel">
+                    <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts (Gratis)</option>
+                    <option value="gemini-2.5-pro-preview-tts">gemini-2.5-pro-preview-tts (Pro)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-top:10px">
+                <label for="settingPronDict" data-i18n="label_pron_dict">Kamus Ejaan (kata = cara baca)</label>
+                <textarea id="settingPronDict" class="pron-textarea mono" rows="4" placeholder="KoeForge = Koeforj&#10;RVC = Ar Vi Si"></textarea>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-primary btn-sm" id="btnSaveGeminiPron" data-i18n="btn_save_gemini">Simpan</button>
+                <span class="mono save-feedback" id="geminiFeedback"></span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Right Rail: Clear 2-Step Voice Pipeline Tuning -->
-      <aside class="rail rail-right">
+      <!-- Right Rail: Streamlined Voice Tuning (Hidden on Settings tab) -->
+      <aside class="rail rail-right" id="rightRail">
         <div class="tuning-section">
           <div class="rail-header">
             <h2 data-i18n="tuning_title">Pengaturan suara</h2>
           </div>
 
-          <!-- Visual 2-Step Pipeline Indicator -->
+          <!-- 2-Step Pipeline Strip -->
           <div class="pipeline-strip" id="pipelineStrip">
             <div class="pipe-node">
-              <span class="pipe-step" data-i18n="pipe_step1">1. Pembaca Teks</span>
-              <strong class="pipe-val" id="pipeReaderName">Gadis (Edge)</strong>
+              <span class="pipe-step" data-i18n="pipe_step1">1. Pembaca</span>
+              <strong class="pipe-val" id="pipeReaderName">Gadis (ID)</strong>
             </div>
             <span class="pipe-arrow" aria-hidden="true">➔</span>
             <div class="pipe-node" id="pipeRvcNode">
-              <span class="pipe-step" data-i18n="pipe_step2">2. Suara Epoch</span>
-              <strong class="pipe-val" id="pipeRvcState">Edge saja</strong>
+              <span class="pipe-step" data-i18n="pipe_step2">2. Suara</span>
+              <strong class="pipe-val" id="pipeRvcState">Edge</strong>
             </div>
-          </div>
-
-          <div class="tuning-block-head">
-            <span class="tuning-block-title" data-i18n="sec_reader_title">1. Pembaca Teks (Edge / Gemini / Lokal)</span>
           </div>
 
           <div class="control-group">
             <label for="tuneTtsProvider" data-i18n="label_tts_provider">Provider pembaca</label>
             <select id="tuneTtsProvider">
-              <option value="edge" data-i18n="opt_prov_edge">Edge-TTS (Gratis tanpa key)</option>
-              <option value="local" data-i18n="opt_prov_local">Local Offline (MMS · Indonesia &amp; EN)</option>
-              <option value="gemini" data-i18n="opt_prov_gemini">Gemini TTS (Ekspresif · ID/JP/EN)</option>
+              <option value="edge" data-i18n="opt_prov_edge">Edge-TTS (Cepat · Online)</option>
+              <option value="local" data-i18n="opt_prov_local">Local Offline (MMS · ID/EN)</option>
+              <option value="gemini" data-i18n="opt_prov_gemini">Gemini TTS (Ekspresif)</option>
             </select>
           </div>
 
           <div id="edgeVoiceControls">
             <div class="control-group">
-              <label for="tuneBaseVoice" data-i18n="label_base_voice">Bahasa &amp; aktor pembaca</label>
+              <label for="tuneBaseVoice" data-i18n="label_base_voice">Suara pembaca</label>
               <select id="tuneBaseVoice"></select>
-              <span class="field-tip" data-i18n="tip_base_voice">Menentukan bahasa &amp; pelafalan (bukan suara akhir jika model .pth aktif).</span>
-            </div>
-
-            <div class="control-group">
-              <div class="label-row">
-                <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada pembaca dasar</label>
-                <span class="mono" id="valEdgePitch">+0Hz</span>
-              </div>
-              <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
             </div>
           </div>
 
           <div id="localVoiceControls" hidden>
             <div class="control-group">
-              <label for="tuneLocalVoice" data-i18n="label_local_voice">Model lokal offline</label>
+              <label for="tuneLocalVoice" data-i18n="label_local_voice">Model offline</label>
               <select id="tuneLocalVoice"></select>
-              <span class="field-tip" data-i18n="tip_local_voice">100% offline di CPU (Meta MMS VITS ~145 MB, otomatis unduh sekali ke Drive D).</span>
             </div>
-          </div>
-
-          <div id="speedControlGroup" class="control-group">
-            <div class="label-row">
-              <label for="tuneSpeed" data-i18n="label_speed">Kecepatan bicara</label>
-              <span class="mono" id="valSpeed">+0%</span>
-            </div>
-            <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
           </div>
 
           <div id="geminiVoiceControls" hidden>
             <div class="control-group">
-              <label for="tuneGeminiVoice" data-i18n="label_gemini_voice">Suara pembaca Gemini</label>
+              <label for="tuneGeminiVoice" data-i18n="label_gemini_voice">Suara Gemini</label>
               <select id="tuneGeminiVoice"></select>
-              <span class="field-tip" data-i18n="tip_gemini_voice">Otomatis mendukung ID/JP/EN natural. Auto-fallback ke Edge jika key belum diisi atau limit.</span>
             </div>
             <div class="control-group">
-              <label for="tuneTtsStyle" data-i18n="label_tts_style">Gaya bicara / ekspresi (opsional)</label>
-              <input type="text" id="tuneTtsStyle" placeholder="mis. Bicara santai, ceria, dan ekspresif" />
+              <label for="tuneTtsStyle" data-i18n="label_tts_style">Gaya bicara</label>
+              <input type="text" id="tuneTtsStyle" placeholder="mis. Santai & ceria" />
             </div>
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="tuning-block-head">
-            <span class="tuning-block-title" data-i18n="sec_rvc_title">2. Suara Karakter (Epoch .pth)</span>
-            <span class="tag-mini" id="rvcSectionBadge">Belum ada .pth</span>
           </div>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="tuneRvcPitch" data-i18n="label_rvc_pitch">Tinggi suara karakter (Pitch)</label>
+              <label for="tuneRvcPitch" data-i18n="label_rvc_pitch">Pitch karakter</label>
               <span class="mono" id="valRvcPitch">0 st</span>
             </div>
             <input type="range" id="tuneRvcPitch" min="-12" max="12" step="1" value="0" />
-            <span class="field-tip" data-i18n="tip_rvc_pitch">0 = gender sama · +12 = pria ke wanita · -12 = wanita ke pria</span>
           </div>
 
           <div class="control-group">
-            <div class="label-row">
-              <label for="tuneIndexRate" data-i18n="label_index_rate">Kemiripan epoch (.index)</label>
-              <span class="mono" id="valIndexRate">0.65</span>
-            </div>
-            <input type="range" id="tuneIndexRate" min="0" max="1" step="0.05" value="0.65" />
-          </div>
-
-          <div class="control-group">
-            <div class="label-row">
-              <label for="tuneProtect" data-i18n="label_protect">Kejelasan pengucapan</label>
-              <span class="mono" id="valProtect">0.33</span>
-            </div>
-            <input type="range" id="tuneProtect" min="0" max="0.5" step="0.01" value="0.33" />
-          </div>
-
-          <div class="control-row-2">
-            <div class="control-group">
-              <label for="tuneFormat" data-i18n="label_format">Format</label>
-              <select id="tuneFormat">
-                <option value="wav">WAV (Studio)</option>
-                <option value="mp3">MP3 (192k)</option>
-              </select>
-            </div>
-            <div class="control-group">
-              <label for="tuneEngine" data-i18n="label_engine">Mode output</label>
-              <select id="tuneEngine">
-                <option value="auto" data-i18n="opt_eng_auto">Pakai Epoch (.pth)</option>
-                <option value="edge" data-i18n="opt_eng_edge">Edge saja (tanpa .pth)</option>
-              </select>
-            </div>
+            <label for="tuneEngine" data-i18n="label_engine">Mode output</label>
+            <select id="tuneEngine">
+              <option value="auto" data-i18n="opt_eng_auto">Pakai Epoch (.pth)</option>
+              <option value="edge" data-i18n="opt_eng_edge">Pembaca saja (tanpa .pth)</option>
+            </select>
           </div>
 
           <div class="tuning-action-row">
@@ -442,6 +443,52 @@
               <span class="btn-label" data-i18n="btn_forge">Buat suara</span>
             </button>
           </div>
+
+          <!-- Collapsed Advanced Sliders -->
+          <details class="advanced-drawer">
+            <summary data-i18n="adv_summary">Pengaturan lanjutan</summary>
+            <div class="advanced-body">
+              <div id="speedControlGroup" class="control-group">
+                <div class="label-row">
+                  <label for="tuneSpeed" data-i18n="label_speed">Kecepatan</label>
+                  <span class="mono" id="valSpeed">+0%</span>
+                </div>
+                <input type="range" id="tuneSpeed" min="-40" max="60" step="2" value="0" />
+              </div>
+
+              <div id="edgePitchGroup" class="control-group">
+                <div class="label-row">
+                  <label for="tuneEdgePitch" data-i18n="label_edge_pitch">Nada dasar (Edge)</label>
+                  <span class="mono" id="valEdgePitch">+0Hz</span>
+                </div>
+                <input type="range" id="tuneEdgePitch" min="-20" max="20" step="1" value="0" />
+              </div>
+
+              <div class="control-group">
+                <div class="label-row">
+                  <label for="tuneIndexRate" data-i18n="label_index_rate">Kemiripan (.index)</label>
+                  <span class="mono" id="valIndexRate">0.65</span>
+                </div>
+                <input type="range" id="tuneIndexRate" min="0" max="1" step="0.05" value="0.65" />
+              </div>
+
+              <div class="control-group">
+                <div class="label-row">
+                  <label for="tuneProtect" data-i18n="label_protect">Kejelasan</label>
+                  <span class="mono" id="valProtect">0.33</span>
+                </div>
+                <input type="range" id="tuneProtect" min="0" max="0.5" step="0.01" value="0.33" />
+              </div>
+
+              <div class="control-group">
+                <label for="tuneFormat" data-i18n="label_format">Format</label>
+                <select id="tuneFormat">
+                  <option value="wav">WAV (Studio)</option>
+                  <option value="mp3">MP3 (192k)</option>
+                </select>
+              </div>
+            </div>
+          </details>
         </div>
       </aside>
     </main>
@@ -473,12 +520,12 @@
 
         <div class="form-row">
           <label for="charTagline" data-i18n="label_char_desc">Deskripsi singkat</label>
-          <input type="text" id="charTagline" placeholder="mis. Karakter anime santai" />
+          <input type="text" id="charTagline" placeholder="mis. Karakter anime" />
         </div>
 
         <div class="form-grid-2">
           <div class="form-row">
-            <label for="charBaseVoice" data-i18n="label_char_voice">Suara dasar default</label>
+            <label for="charBaseVoice" data-i18n="label_char_voice">Suara pembaca default</label>
             <select id="charBaseVoice"></select>
           </div>
           <div class="form-row">
@@ -489,7 +536,6 @@
 
         <div class="asset-upload-box">
           <div class="asset-title" data-i18n="modal_assets_title">Model RVC (.pth) &amp; Avatar (opsional)</div>
-          <p class="muted small" data-i18n="modal_assets_desc">Upload file .pth dan .index hasil latihan Google Colab. Hanya gunakan file .pth dari latihanmu sendiri atau sumber tepercaya.</p>
           <div class="form-grid-3">
             <div class="form-row">
               <label for="filePth">Model (.pth)</label>
@@ -500,17 +546,17 @@
               <input type="file" id="fileIndex" accept=".index" />
             </div>
             <div class="form-row">
-              <label for="fileAvatar">Avatar (PNG/JPG)</label>
+              <label for="fileAvatar">Avatar</label>
               <input type="file" id="fileAvatar" accept="image/png,image/jpeg,image/webp" />
             </div>
           </div>
         </div>
 
         <div class="modal-foot">
-          <button type="button" class="btn btn-danger-outline" id="btnDeleteChar" data-i18n="btn_delete_char" hidden>Hapus karakter</button>
+          <button type="button" class="btn btn-danger-outline" id="btnDeleteChar" data-i18n="btn_delete_char" hidden>Hapus</button>
           <div class="modal-foot-right">
             <button type="button" class="btn btn-subtle" id="btnCancelModal" data-i18n="btn_cancel">Batal</button>
-            <button type="submit" class="btn btn-primary" id="btnSaveChar" data-i18n="btn_save_char">Simpan karakter</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveChar" data-i18n="btn_save_char">Simpan</button>
           </div>
         </div>
       </form>
@@ -519,6 +565,6 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="/static/app.js?v=1.6.0"></script>
+  <script src="/static/app.js?v=2.0.0"></script>
 </body>
 </html>
